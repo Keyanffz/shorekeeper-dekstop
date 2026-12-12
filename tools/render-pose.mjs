@@ -1,10 +1,15 @@
-// Cek pose tanpa browser: tulis bentuk badan tiap pose ke OBJ, lalu render dengan tools/render_obj.py.
+// Cek pose tanpa browser: tulis bentuk badan tiap pose ke OBJ, lalu render dengan tools/blender/render_obj.py.
 //   node tools/render-pose.mjs <folder>
-//   blender -b --factory-startup --python tools/render_obj.py -- <folder>
+//   blender -b --factory-startup --python tools/blender/render_obj.py -- <folder>
 import { mkdirSync, writeFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { loadGlb } from './glb-node.mjs';
-import { setupModel, applyPose, fullPose, plantFeet, springRig, springReset, springStep, MORPH, SIT, activityPose } from '../web/rig.js';
+import { setupModel } from '../web/model/model.js';
+import { MORPH } from '../web/model/parts.js';
+import { applyPose, plantFeet } from '../web/animation/bones.js';
+import { fullPose, SIT } from '../web/animation/pose.js';
+import { activityPose } from '../web/animation/gestures.js';
+import { springRig, springReset, springStep } from '../web/physics/springs.js';
 
 const out = process.argv[2];
 mkdirSync(out, { recursive: true });

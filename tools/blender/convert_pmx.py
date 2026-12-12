@@ -1,7 +1,7 @@
 # PMX (MMD) -> GLB untuk three.js, plus render cek wajah.
 # Jalankan dari root proyek:
 #   BLENDER_USER_RESOURCES=$PWD/.blender blender -b --factory-startup \
-#     --python tools/convert_pmx.py -- <in.pmx> <out.glb> [cek.png]
+#     --python tools/blender/convert_pmx.py -- <in.pmx> <out.glb> [cek.png]
 # Profil .blender/ berisi addon MMD Tools (pasang: blender -b --online-mode
 #   --factory-startup -c extension install -s -e mmd_tools, dengan env yang sama).
 import sys, os, json, addon_utils, bpy
@@ -16,7 +16,7 @@ for o in list(bpy.data.objects):
     bpy.data.objects.remove(o)
 bpy.ops.mmd_tools.import_model(filepath=src, scale=0.08, types={'MESH', 'ARMATURE', 'MORPHS'})
 
-# Data shading MMD (ramp toon, sphere map, outline) untuk shader di web/rig.js, ke <folder GLB>/shading/.
+# Data shading MMD (ramp toon, sphere map, outline) untuk shader di web/rendering/materials.js, ke <folder GLB>/shading/.
 # Dibaca sebelum node MMD diganti di bawah.
 import bl_ext.blender_org.mmd_tools as mmd_tools_pkg
 shade_dir = os.path.join(os.path.dirname(dst), 'shading')

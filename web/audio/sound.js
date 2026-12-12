@@ -1,6 +1,6 @@
-// Suara: klip ucapan dari folder suara/ (diputar pet.py) dan efek kecil sintetis (WebAudio, tanpa file).
+// Suara: klip ucapan dari folder suara/ (diputar Rust) dan efek kecil sintetis (WebAudio, tanpa file).
 // WebAudio WebKitGTK tidak bisa membuka perangkat audio (AudioContext macet di "interrupted"), jadi efek dirender
-// offline lalu dikirim lewat `sound.post` ke pet.py yang memutarnya (paplay). Tanpa post (browser biasa,
+// offline lalu dikirim lewat `sound.post` ke Rust yang memutarnya (rodio). Tanpa post (browser biasa,
 // npm run dev) efek diputar langsung dan klip ucapan tidak ada.
 export const sound = { on: true, paused: false, volume: 0.5, voice: 1, post: null };
 
@@ -11,7 +11,7 @@ let browserCtx = null;
 const noise = new AudioBuffer({ length: RATE / 2, sampleRate: RATE });
 noise.getChannelData(0).forEach((_, i, d) => { d[i] = Math.random() * 2 - 1; });
 
-// Klip ucapan: pet.py memilih acak file suara/<nama>*.ogg|wav|flac|mp3; tidak ada file = diam.
+// Klip ucapan: Rust memilih acak file suara/<nama>*.ogg|wav|flac|mp3; tidak ada file = diam.
 export function voice(name) {
   if (live()) sound.post?.({ type: 'voice', name, vol: sound.voice });
 }

@@ -1,0 +1,22 @@
+[package]
+name = "shorekeeper-pet"
+version = "2.0.0"
+edition = "2024"
+rust-version = "1.89"
+description = "Desktop pet 3D Shorekeeper untuk Hyprland"
+publish = false
+
+[dependencies]
+gtk = "0.18"
+gtk-layer-shell = { version = "0.8", features = ["v0_6"] }
+webkit2gtk = { version = "2.0", features = ["v2_40"] }
+javascriptcore = { package = "javascriptcore-rs", version = "1.1" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+libc = "0.2"
+rodio = { version = "0.23", default-features = false, features = ["playback", "vorbis", "flac", "mp3", "wav"] }
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = true

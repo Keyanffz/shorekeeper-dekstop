@@ -1,5 +1,5 @@
 # Render tiap OBJ dari tools/render-pose.mjs tampak depan dan samping (ortografik, warna acak per mesh).
-#   blender -b --factory-startup --python tools/render_obj.py -- <folder>
+#   blender -b --factory-startup --python tools/blender/render_obj.py -- <folder>
 import glob
 import math
 import os

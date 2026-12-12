@@ -2,7 +2,12 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { loadGlb } from './glb-node.mjs';
-import { setupModel, turner, armPose, geomMatrix, region, MORPH, FACE, HAIR, applyPose, fullPose, plantFeet, WALK_MPS, SIT, landingBend, activityPose, springRig, springReset, springStep, springShift } from '../web/rig.js';
+import { setupModel, geomMatrix } from '../web/model/model.js';
+import { region, MORPH, FACE, HAIR } from '../web/model/parts.js';
+import { turner, applyPose, plantFeet } from '../web/animation/bones.js';
+import { armPose, fullPose, WALK_MPS, SIT, landingBend } from '../web/animation/pose.js';
+import { activityPose } from '../web/animation/gestures.js';
+import { springRig, springReset, springStep, springShift } from '../web/physics/springs.js';
 
 const scene = await loadGlb('build/shorekeeper.glb');
 const rig = setupModel(scene);

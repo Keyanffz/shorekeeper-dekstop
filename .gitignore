@@ -4,5 +4,5 @@ model-resmi/
 *.glb
 node_modules/
 build/
-__pycache__/
+target/
 suara/
