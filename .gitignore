@@ -1,0 +1,8 @@
+model-resmi/
+*.pmx
+.blender/
+*.glb
+node_modules/
+build/
+__pycache__/
+suara/

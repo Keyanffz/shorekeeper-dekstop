@@ -1,0 +1,12 @@
+{
+  "name": "shorekeeper-wallpaper",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "python -m http.server 8000 --bind 127.0.0.1",
+    "cek": "node tools/cek-rig.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  }
+}

@@ -1,0 +1,213 @@
+// Cek rig tanpa browser: node tools/cek-rig.mjs (butuh build/shorekeeper.glb).
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { loadGlb } from './glb-node.mjs';
+import { setupModel, turner, armPose, geomMatrix, region, MORPH, FACE, HAIR, applyPose, fullPose, plantFeet, WALK_MPS, SIT, landingBend, activityPose, springRig, springReset, springStep, springShift } from '../web/rig.js';
+
+const scene = await loadGlb('build/shorekeeper.glb');
+const rig = setupModel(scene);
+const V = () => new THREE.Vector3();
+const byMat = n => rig.meshes.find(m => m.material.name === n);
+const world = (mesh, i) => mesh.getVertexPosition(i, V()).applyMatrix4(mesh.matrixWorld);
+const update = () => scene.updateMatrixWorld(true);
+
+for (const [k, b] of Object.entries(rig.bones)) assert.ok(b?.isBone, `bone ${k}`);
+for (const n of Object.values(MORPH)) assert.ok(rig.meshes.some(m => m.morphTargetDictionary?.[n] !== undefined), `morph ${n}`);
+const texels = rig.meshes.reduce((s, m) => s + m.geometry.attributes.position.count * (m.morphTargetInfluences?.length ?? 0), 0);
+assert.ok(texels < 1e6, `morph texels ${texels}`);
+assert.equal(rig.meshes.filter(m => FACE.has(m.material.name)).length, 16);
+assert.equal(rig.meshes.filter(m => HAIR.has(m.material.name)).length, 5);
+assert.equal(rig.veil.length, 2);
+
+// Sisi morph: jumlah geser vertex di +X dikurangi -X. Positif = sisi kiri karakter.
+const side = n => {
+  let s = 0;
+  for (const m of rig.meshes) {
+    const i = m.morphTargetDictionary?.[n];
+    if (i === undefined) continue;
+    const base = m.geometry.attributes.position, d = m.geometry.morphAttributes.position[i];
+    for (let v = 0; v < base.count; v++) s += Math.sign(base.getX(v)) * Math.hypot(d.getX(v), d.getY(v), d.getZ(v));
+  }
+  return s;
+};
+for (const k of ['winceL', 'stretchL']) assert.ok(side(MORPH[k]) > 0, `${MORPH[k]} harus sisi kiri`);
+for (const k of ['winceR', 'stretchR']) assert.ok(side(MORPH[k]) < 0, `${MORPH[k]} harus sisi kanan`);
+
+const p = b => rig.bones[b].getWorldPosition(V());
+console.log('rest', Object.fromEntries(['neck', 'head', 'eyeL'].map(b => [b, p(b).toArray().map(x => +x.toFixed(3))])));
+
+const nose = byMat('nose'), head = turner(rig.bones.head);
+const noseDir = () => world(nose, 0).sub(p('head')).normalize();
+const n0 = noseDir();
+head(0.4, 0); update();
+assert.ok(noseDir().x > n0.x + 0.1, 'yaw > 0 menoleh ke +X');
+head(0, -0.3); update();
+assert.ok(noseDir().y > n0.y + 0.1, 'pitch < 0 mendongak');
+
+head(0.3, -0.2, 0.1); update();
+const g = world(nose, 0).applyMatrix4(geomMatrix(nose, rig.bones.head));
+const g0 = V().fromBufferAttribute(nose.geometry.attributes.position, 0);
+assert.ok(g.distanceTo(g0) < 1e-4, `geomMatrix bolak-balik meleset ${g.distanceTo(g0)}`);
+head(0, 0); update();
+
+const eye = byMat('MI_Eye'), pos = eye.geometry.attributes.position;
+const iL = [...Array(pos.count).keys()].find(i => pos.getX(i) > 0.03);
+const e0 = world(eye, iL).x;
+turner(rig.bones.eyeL)(0.3, 0); update();
+const eyeShift = +(world(eye, iL).x - e0).toFixed(4);
+assert.ok(eyeShift > 0.001, 'bone mata menggeser iris');
+
+const arm = turner(rig.bones.armL), elbow = turner(rig.bones.elbowL);
+const pose = w => { const [u, e] = armPose(0.6, w, 0); arm(0, 0, u); elbow(0, 0, e); update(); };
+const sh = p('armL');
+pose(0);
+assert.ok(p('wristL').y < sh.y - 0.3 && p('wristL').x < 0.4, 'lengan turun di samping badan');
+pose(1);
+const el = p('elbowL'), wr = p('wristL'), r3 = v => v.toArray().map(x => +x.toFixed(3));
+console.log('lambai', { bahu: r3(sh), siku: r3(el), tangan: r3(wr) });
+assert.ok(wr.y > el.y + 0.12 && Math.abs(wr.x - el.x) < 0.08, 'lengan bawah tegak');
+assert.ok(wr.y > sh.y && wr.x > 0.2, 'tangan di atas bahu, di samping kepala');
+pose(0);
+
+// Telapak menghadap depan saat melambai: jari ke atas, telunjuk di sisi kepala, kelingking di luar.
+applyPose(rig.body, fullPose({ armDown: 0.6, wave: [1, 1] }));
+update();
+const W = n => scene.getObjectByName(n).getWorldPosition(V());
+for (const [s, k] of [['L', 1], ['R', -1]]) {
+  assert.ok(W('中指１' + s).y > W('手首' + s).y + 0.05, `jari ${s} ke atas`);
+  assert.ok(W('小指１' + s).sub(W('人指１' + s)).normalize().x * k > 0.9, `telapak ${s} menghadap depan`);
+}
+
+// Jalan dan jongkok: kaki yang menumpu tetap menapak (pergelangan kaki ~0,117 m seperti saat berdiri).
+const ankle = s => scene.getObjectByName('足首D' + s).getWorldPosition(V()).y;
+const ground = [];
+for (const move of [...[0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ walk: 1, phase: i * Math.PI / 4 })), { crouch: 1 }]) {
+  applyPose(rig.body, fullPose({ armDown: 0.6, ...move }));
+  plantFeet(rig.body, 1);
+  update();
+  ground.push(+Math.min(ankle('L'), ankle('R')).toFixed(3));
+}
+console.log('kaki tumpu (m)', ground.join(' '));
+assert.ok(ground.every(y => Math.abs(y - rig.body.ankleY) < 0.002), 'kaki tumpu menapak tanah');
+assert.ok(WALK_MPS > 0.4 && WALK_MPS < 0.6, `kecepatan jalan ${WALK_MPS}`);
+
+const neutral = fullPose({ armDown: 0.6 });
+for (const kind of ['typing', 'game', 'reading']) {
+  for (const age of [0, 0.9, 4]) {
+    const pose = fullPose({ armDown: 0.6 });
+    activityPose(pose, kind, age);
+    assert.deepEqual(pose.thigh, neutral.thigh);
+    assert.deepEqual(pose.knee, neutral.knee);
+    if (age !== 0.9) {
+      assert.deepEqual(pose, neutral, `${kind} mulai dan selesai di pose awal`);
+      continue;
+    }
+    applyPose(rig.body, pose);
+    update();
+    if (kind === 'typing') {
+      for (const side of ['L', 'R']) {
+        const hand = W('中指１' + side);
+        assert.ok(hand.z > 0.18 && Math.abs(hand.x) < 0.17, 'tangan mengetik di depan pinggang');
+      }
+    } else if (kind === 'game') assert.ok(W('手首L').y > W('ひじL').y, 'tangan naik menyemangati');
+    else assert.ok(W('手首R').z > 0.18 && pose.head[1] > 0.1, 'menunduk memperhatikan telapak');
+  }
+}
+
+// Sampel turun dan naik pada laju render pet. Lantai ikut berpindah di dalam canvas.
+const frameCount = Math.round(SIT.seconds * 30);
+const camera = new THREE.PerspectiveCamera(20, 0.68, 0.1, 20);
+camera.position.set(0, 0.88, 0.88 / Math.tan(Math.PI / 18));
+camera.updateMatrixWorld();
+let prevRoot = 0, prevHeight = 0, prevDelta = 0, rootStep = 0, heightStep = 0;
+for (let frame = 0; frame <= 2 * frameCount; frame++) {
+  const sit = 1 - Math.abs(1 - frame / frameCount);
+  const pose = fullPose({ armDown: 0.6, sit });
+  applyPose(rig.body, pose);
+  const floor = plantFeet(rig.body, 1, sit);
+  update();
+  const root = scene.position.y, height = root - floor.y, delta = height - prevHeight;
+  rootStep = Math.max(rootStep, Math.abs(root - prevRoot));
+  heightStep = Math.max(heightStep, Math.abs(delta));
+  assert.ok(Math.abs(delta - prevDelta) < 0.012, 'kecepatan relatif ke atap berubah mulus');
+  prevRoot = root; prevHeight = height; prevDelta = delta;
+  if (sit < 0.82) assert.equal(pose.seatYaw, 0, 'badan menunggu kaki menggantung');
+  for (const side of ['L', 'R']) {
+    const hip = W('足D' + side), knee = W('ひざD' + side), foot = W('足首D' + side);
+    const thigh = knee.clone().sub(hip).normalize(), shin = foot.clone().sub(knee).normalize();
+    assert.ok(thigh.angleTo(shin) < 2.1 && pose.ankle.every(a => Math.abs(a) < 0.85), 'sendi tidak terlipat ekstrem');
+    if (sit < 0.54) {
+      assert.ok(Math.abs(foot.y - floor.y - rig.body.ankleY) < 0.002 && Math.abs(foot.z + 0.0774) < 0.007,
+        'telapak tetap menapak saat lutut menekuk');
+    }
+    if (frame !== frameCount) continue;
+    const wrist = W('手首' + side).sub(hip).applyAxisAngle(THREE.Object3D.DEFAULT_UP, -pose.rootYaw);
+    assert.ok(Math.abs(wrist.x) < 0.04 && wrist.y > 0.06 && wrist.y < 0.12 && wrist.z > 0.14, 'tangan di pangkuan');
+    assert.ok(Math.abs(thigh.y) < 0.10 && shin.y < -0.96, 'paha mendatar dan betis menggantung');
+    assert.ok(foot.y < floor.y - 0.30, 'kedua kaki di bawah atap');
+    const screenFoot = foot.project(camera);
+    assert.ok(screenFoot.y > -0.87 && screenFoot.y < floor.clone().project(camera).y && Math.abs(screenFoot.x) < 0.9,
+      'masih ada ruang untuk telapak di canvas');
+  }
+  if (frame === frameCount) {
+    // Dua titik permukaan di bawah pangkal paha model resmi.
+    for (const i of [3539, 4764]) {
+      const contact = world(byMat('腿'), i);
+      assert.ok(Math.abs(contact.y - floor.y) < 0.01, 'pantat menyentuh atap');
+      assert.ok(Math.abs(contact.project(camera).y - floor.clone().project(camera).y) * 420 / 2 < 1.5,
+        'kontak di gambar meleset kurang dari 1,5 piksel pada tinggi 420');
+    }
+  }
+}
+assert.ok(rootStep < 0.015 && heightStep < 0.043, 'langkah vertikal root dan badan relatif ke atap');
+assert.ok(Math.abs(scene.position.y) < 0.001, 'bangun kembali ke tinggi awal');
+console.log('langkah maksimum pada 30 fps (cm): root', (rootStep * 100).toFixed(2), 'relatif atap', (heightStep * 100).toFixed(2));
+applyPose(rig.body, fullPose({ armDown: 0.6 }));
+plantFeet(rig.body, 1);
+update();
+
+// Spring bone kain/rambut/dada: diam tetap diam, digeser berayun lalu tenang lagi, tidak menembus collider.
+const S = springRig(scene, rig.meshes);
+const spring = (move = {}, dt = 1 / 30) => {
+  springReset(S);
+  const pose = fullPose({ armDown: 0.6, ...move });
+  applyPose(rig.body, pose);
+  plantFeet(rig.body, 1, move.sit);
+  springStep(S, dt, pose.seatYaw);
+};
+const swing = () => Math.max(...S.joints.map(j => j.bone.quaternion.angleTo(j.rest)));
+for (let i = 0; i < 30; i++) spring();
+assert.ok(S.joints.length > 500 && swing() < 0.01, `pegas diam ${swing()}`);
+for (let i = 0; i < 10; i++) { springShift(S, new THREE.Vector3(0.012, 0, 0)); spring(); }
+const swung = swing();
+for (let i = 0; i < 120; i++) spring({ walk: 1, phase: i * 0.13 });
+assert.ok(!S.joints.some(j => isNaN(j.tail.x)) && !S.joints.some(j => j.hits.some(c => c.p.distanceTo(j.tail) < c.r - 0.005)), 'pegas stabil, tidak menembus');
+for (let i = 0; i < 120; i++) spring();
+assert.ok(swung > 0.04 && swing() < 0.01, `pegas berayun ${swung} lalu tenang ${swing()}`);
+for (const hz of [60, 144]) {
+  for (let frame = 0; frame <= hz / 2; frame++) {
+    const crouch = landingBend(frame / hz);
+    assert.ok(crouch >= 0 && crouch <= 1);
+    spring({ crouch }, 1 / hz);
+    assert.ok(Number.isFinite(S.energy), `pegas stabil pada ${hz} Hz`);
+  }
+  for (let frame = 0; frame < hz; frame++) spring({}, 1 / hz);
+  assert.ok(swing() < 0.01, `pegas kembali tenang setelah mendarat pada ${hz} Hz: ${swing()}`);
+}
+assert.ok(landingBend(0) === 0 && landingBend(0.11) === 1 && landingBend(0.48) === 0, 'lutut menyerap benturan lalu lurus lagi');
+const hair = S.joints.filter(j => /^(头纱|Bone_Hair|侧发|后发)/.test(j.bone.name));
+let hairSwing = 0;
+for (let frame = 0; frame <= 2 * frameCount; frame++) {
+  spring({ sit: 1 - Math.abs(1 - frame / frameCount) });
+  for (const j of hair) hairSwing = Math.max(hairSwing, j.bone.quaternion.angleTo(j.rest));
+}
+assert.ok(hairSwing < 0.15, 'tudung dan rambut mengikuti duduk dan bangun');
+console.log('ayun maksimum rambut/tudung saat duduk dan bangun (rad)', hairSwing.toFixed(3));
+console.log('pegas', S.joints.length, 'joint, ayun', swung.toFixed(2), 'rad');
+
+assert.equal(region(new THREE.Vector3(0.035, 1.465, 0.04)), 'L');
+assert.equal(region(new THREE.Vector3(-0.035, 1.465, 0.04)), 'R');
+assert.equal(region(new THREE.Vector3(0, 1.462, 0.05)), 'face');
+assert.equal(region(new THREE.Vector3(0.03, 1.49, 0.03)), 'face');
+
+console.log('cek-rig OK', { morphTexels: texels, eyeShift });
