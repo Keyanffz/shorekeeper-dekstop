@@ -1,5 +1,3 @@
-// Server statis untuk mencoba halaman di browser biasa (tanpa Rust): npm run dev, lalu buka
-// http://127.0.0.1:8000/web/. Hanya localhost, hanya folder yang sama dengan skema pet:// (src/web/assets.rs).
 import { fileURLToPath } from 'node:url';
 import { createServer } from 'node:http';
 import { createReadStream, statSync } from 'node:fs';

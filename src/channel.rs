@@ -1,6 +1,3 @@
-//! Kirim pesan dari thread lain ke main loop GTK tanpa polling: mpsc untuk datanya,
-//! satu byte di socketpair untuk membangunkan main loop.
-
 use gtk::glib;
 use std::io::{Read, Write};
 use std::os::fd::AsRawFd;
@@ -23,18 +20,15 @@ impl<T> Clone for Sender<T> {
 }
 
 impl<T> Sender<T> {
-    /// `false` kalau main loop sudah berhenti mendengarkan.
     pub fn send(&self, value: T) -> bool {
         if self.tx.send(value).is_err() {
             return false;
         }
-        // Buffer penuh berarti main loop memang akan bangun; byte tambahan tidak perlu.
         let _ = (&*self.wake).write(&[1]);
         true
     }
 }
 
-/// Buat kanal yang `on_message`-nya dijalankan di main loop GTK thread pemanggil.
 pub fn channel<T: 'static>(mut on_message: impl FnMut(T) + 'static) -> std::io::Result<Sender<T>> {
     let (tx, rx) = mpsc::channel();
     let (mut reader, writer) = UnixStream::pair()?;

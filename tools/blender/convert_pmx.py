@@ -1,9 +1,3 @@
-# PMX (MMD) -> GLB untuk three.js, plus render cek wajah.
-# Jalankan dari root proyek:
-#   BLENDER_USER_RESOURCES=$PWD/.blender blender -b --factory-startup \
-#     --python tools/blender/convert_pmx.py -- <in.pmx> <out.glb> [cek.png]
-# Profil .blender/ berisi addon MMD Tools (pasang: blender -b --online-mode
-#   --factory-startup -c extension install -s -e mmd_tools, dengan env yang sama).
 import sys, os, json, addon_utils, bpy
 from mathutils import Vector
 
@@ -16,8 +10,6 @@ for o in list(bpy.data.objects):
     bpy.data.objects.remove(o)
 bpy.ops.mmd_tools.import_model(filepath=src, scale=0.08, types={'MESH', 'ARMATURE', 'MORPHS'})
 
-# Data shading MMD (ramp toon, sphere map, outline) untuk shader di web/rendering/materials.js, ke <folder GLB>/shading/.
-# Dibaca sebelum node MMD diganti di bawah.
 import bl_ext.blender_org.mmd_tools as mmd_tools_pkg
 shade_dir = os.path.join(os.path.dirname(dst), 'shading')
 os.makedirs(shade_dir, exist_ok=True)
@@ -26,7 +18,6 @@ saved = {}
 
 
 def save_ramp(img):
-    # Kolom tengah tekstur toon (atas = terang) jadi ramp horizontal: kiri = bayangan, kanan = terang.
     if img.filepath not in saved:
         w, h = img.size
         px = img.pixels[:]
@@ -72,7 +63,6 @@ with open(os.path.join(shade_dir, 'shading.json'), 'w') as f:
     json.dump(shading, f, ensure_ascii=False, indent=1)
 print('CONVERT shading', len(shading), 'material,', len(saved), 'tekstur')
 
-# Shader MMD tidak dikenal exporter glTF: ganti jadi Principled + tekstur dasar.
 for mat in bpy.data.materials:
     mm = getattr(mat, 'mmd_material', None)
     if not mat.use_nodes or mm is None:
@@ -87,17 +77,15 @@ for mat in bpy.data.materials:
     nt.links.new(bsdf.outputs['BSDF'], out.inputs['Surface'])
     bsdf.inputs['Roughness'].default_value = 1.0
     bsdf.inputs['Base Color'].default_value = (*mm.diffuse_color, 1)
-    if alpha == 0:  # material yang memang disembunyikan di MMD
+    if alpha == 0:
         bsdf.inputs['Alpha'].default_value = 0
     elif img:
         t = nt.nodes.new('ShaderNodeTexImage')
         t.image = img
         nt.links.new(t.outputs['Color'], bsdf.inputs['Base Color'])
-        # ponytail: alpha MMD parsial (0<a<1) diabaikan; atur transparansi per material di three.js
         nt.links.new(t.outputs['Alpha'], bsdf.inputs['Alpha'])
     mat.use_backface_culling = not double
 
-# Di wallpaper badan atas cuma ~1000 px tinggi; tekstur 2048 hanya memboroskan memori GPU.
 MAX_TEX = 1024
 for img in bpy.data.images:
     w, h = img.size
@@ -111,7 +99,7 @@ keys = sum(len(m.data.shape_keys.key_blocks) - 1 for m in meshes if m.data.shape
 print(f'CONVERT meshes={len(meshes)} shape_keys={keys} bones={len(arm.data.bones)} '
       f'tinggi={max(m.dimensions.z for m in meshes):.2f}m')
 
-if png:  # render cek wajah dari depan (workbench, warna tekstur)
+if png:
     sc = bpy.context.scene
     head = arm.matrix_world @ arm.pose.bones['頭'].head
     target = head + Vector((0, 0, 0.06))

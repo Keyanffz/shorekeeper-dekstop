@@ -1,5 +1,3 @@
-//! Keadaan pet yang hidup di main loop GTK: posisi jendela, langkah fisika, dan penyimpanan.
-
 mod desktop;
 mod drag;
 mod messages;
@@ -24,7 +22,6 @@ use std::rc::Weak;
 use std::time::{Duration, Instant};
 use webkit2gtk::WebView;
 
-/// Selisih waktu terbesar satu langkah fisika, supaya jeda panjang tidak membuat lompatan.
 const MAX_DT: f64 = 0.15;
 
 pub struct Pet {
@@ -35,9 +32,7 @@ pub struct Pet {
     paths: Paths,
     audio: Option<Audio>,
     audio_timer: Option<SourceId>,
-    /// File tujuan `--snapshot`; `None` = pet biasa.
     pub(crate) snapshot: Option<PathBuf>,
-    /// Hasil `--snapshot`; `None` = belum ada gambar yang diterima.
     pub(crate) snapshot_result: Option<Result<(), String>>,
     fps: bool,
     monitor: Monitor,
@@ -65,7 +60,6 @@ pub struct Pet {
     started: Instant,
 }
 
-/// Bagian yang dibuat sebelum `Pet` ada.
 pub struct Parts {
     pub window: PetWindow,
     pub view: WebView,
@@ -124,7 +118,6 @@ impl Pet {
         web::call(&self.view, &call);
     }
 
-    /// Teruskan hasil logika gerak ke halaman dan jendela.
     pub(crate) fn apply(&mut self, out: Outcome) {
         if let Some((mode, dir)) = out.mode {
             eprintln!("pet: {} {dir}", mode.as_str());
@@ -204,7 +197,6 @@ impl Pet {
         self.apply(out);
     }
 
-    /// Selama pet bergerak, langkah fisika mengikuti frame clock jendela (60/120/144 Hz).
     pub(crate) fn follow_frames(&mut self) {
         if self.frames.is_some() || !self.wants_frames() {
             return;
@@ -226,7 +218,6 @@ impl Pet {
         self.frames = Some(id);
     }
 
-    /// Detak 10 Hz saat diam: hitung mundur jalan berikutnya dan deteksi lantai yang hilang.
     pub(crate) fn idle_tick(&mut self) {
         if self.frames.is_some() {
             return;
@@ -238,7 +229,6 @@ impl Pet {
         }
     }
 
-    /// Disembunyikan: simpan posisi, lepas pidfile supaya bisa langsung dimunculkan lagi, lalu memudar.
     pub(crate) fn hide(&mut self) {
         self.save();
         let _ = std::fs::remove_file(&self.paths.pidfile);

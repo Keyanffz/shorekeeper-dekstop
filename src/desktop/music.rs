@@ -1,5 +1,3 @@
-//! Musik diputar = ada pemutar MPRIS berstatus Playing. Event-driven lewat sinyal D-Bus, tanpa `playerctl`.
-
 use gtk::gio::prelude::*;
 use gtk::gio::{self, BusType, DBusCallFlags, DBusConnection, DBusSignalFlags};
 use gtk::glib::{self, Variant};
@@ -10,7 +8,6 @@ const MPRIS: &str = "org.mpris.MediaPlayer2";
 const PLAYER: &str = "org.mpris.MediaPlayer2.Player";
 const TIMEOUT_MS: i32 = 1000;
 
-/// Pantau status musik; `on_change` dipanggil di main loop hanya saat status berubah.
 pub fn watch(on_change: impl Fn(bool) + 'static) {
     glib::MainContext::default().spawn_local(async move {
         let conn = match gio::bus_get_future(BusType::Session).await {
@@ -29,7 +26,6 @@ pub fn watch(on_change: impl Fn(bool) + 'static) {
 
 struct Watcher {
     conn: DBusConnection,
-    /// Halaman mulai dengan anggapan tidak ada musik.
     playing: Cell<bool>,
     on_change: Box<dyn Fn(bool)>,
 }
@@ -43,8 +39,6 @@ impl Watcher {
     }
 }
 
-/// Status berubah (PropertiesChanged) atau pemutar muncul/hilang (NameOwnerChanged): cek ulang.
-/// Langganan memegang `state` selama koneksi hidup, yaitu sepanjang umur pet.
 fn subscribe(conn: &DBusConnection, state: &Rc<Watcher>) {
     let refresh = {
         let state = Rc::clone(state);

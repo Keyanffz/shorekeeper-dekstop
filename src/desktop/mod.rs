@@ -1,6 +1,3 @@
-//! Keadaan desktop di sekitar pet. Data yang perlu dibaca berkala (jendela, keyboard, baterai)
-//! dikumpulkan di thread terpisah supaya main loop GTK tidak pernah menunggu I/O.
-
 pub mod activity;
 pub mod battery;
 pub mod hyprland;
@@ -20,9 +17,7 @@ const KEYBOARD_RESCAN: Duration = Duration::from_secs(30);
 const BATTERY_INTERVAL: Duration = Duration::from_secs(5);
 const LAYER_RESCAN: Duration = Duration::from_secs(5);
 
-/// Satu pengamatan desktop.
 pub struct Snapshot {
-    /// Monitor tempat jendela pet berada.
     pub monitor: Monitor,
     pub focused: Monitor,
     pub clients: Vec<Client>,
@@ -31,14 +26,12 @@ pub struct Snapshot {
 }
 
 impl Snapshot {
-    /// Jendela yang sedang difokus di monitor fokus.
     pub fn focused_client(&self) -> Option<&Client> {
         hyprland::visible_clients(&self.focused, &self.clients)
             .find(|c| c.focus_history_id == 0 && c.monitor == self.focused.id)
     }
 }
 
-/// Mulai thread pengamat. Thread berhenti sendiri saat main loop tidak lagi menerima pesan.
 pub fn spawn_poller(hypr: Hyprland, tx: Sender<Snapshot>) -> std::io::Result<()> {
     thread::Builder::new()
         .name("desktop".into())

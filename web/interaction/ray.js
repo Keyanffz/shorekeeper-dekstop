@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { camera } from '../rendering/renderer.js';
 
-// Sinar dari kamera ke posisi kursor; dipakai untuk memilih bagian yang diklik dan arah pandang.
 export const ray = new THREE.Raycaster();
 const ndc = new THREE.Vector2();
 

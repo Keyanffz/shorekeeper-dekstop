@@ -1,5 +1,3 @@
-//! WebView yang menampilkan halaman three.js dan jalur komunikasinya dengan Rust.
-
 pub mod assets;
 pub mod bridge;
 
@@ -13,14 +11,12 @@ use webkit2gtk::{
 
 pub use bridge::{Call, Message};
 
-/// Pilihan awal yang dibaca halaman dari query string.
 pub struct PageOptions {
     pub veil: bool,
     pub sound: bool,
     pub stay: bool,
 }
 
-/// Buat WebView transparan dengan handler pesan `pet`. Halaman dimuat terpisah lewat `load`.
 pub fn create_view(root: PathBuf) -> WebView {
     let context = WebContext::new();
     assets::register(&context, root);
@@ -37,7 +33,6 @@ pub fn create_view(root: PathBuf) -> WebView {
     view
 }
 
-/// `on_message` menerima pesan halaman yang sudah divalidasi.
 pub fn connect_messages(view: &WebView, on_message: impl Fn(Message) + 'static) {
     let Some(manager) = view.user_content_manager() else {
         return;
@@ -67,7 +62,6 @@ fn decode(result: &JavascriptResult) -> Result<Message, String> {
     bridge::parse(&json).map_err(|e| e.to_string())
 }
 
-/// Jalankan panggilan di halaman tanpa menunggu hasilnya.
 pub fn call(view: &WebView, call: &Call) {
     view.evaluate_javascript(
         &call.script(),
@@ -78,7 +72,6 @@ pub fn call(view: &WebView, call: &Call) {
     );
 }
 
-/// Data gambar dari `canvas.toDataURL()`.
 pub fn decode_data_url(url: &str) -> Option<Vec<u8>> {
     let (_, data) = url.split_once(',')?;
     Some(glib::base64_decode(data))

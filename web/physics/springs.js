@@ -1,20 +1,16 @@
 import * as THREE from 'three';
 import { findBone } from '../model/model.js';
 
-// Spring bone (algoritma VRM SpringBone): ujung tiap tulang kain/rambut punya inersia, ditarik kembali ke arah
-// pose animasinya, dan didorong keluar dari collider bola di kaki, pinggul, badan, dan kepala.
-// max = sudut ayun terbesar dari pose (rad), supaya tulang pendek tidak berputar liar saat jendela diseret cepat.
 const SPRING = [
   { re: /^Bone_Chest/, stiff: 8, drag: 0.8, max: 0.06 },
   { re: /^(Bone_Hair|侧发|后发)/, stiff: 4, drag: 0.75, max: 0.25, hit: 'head' },
   { re: /^头纱/, stiff: 3, drag: 0.75, max: 0.25, hit: 'head' },
   { re: /^(头花|下头花)/, stiff: 10, drag: 0.8, max: 0.05 },
   { re: /^(スカート|前skirt|Bone_Piao041)/, stiff: 6, drag: 0.8, max: 0.06, hit: 'legs' },
-  { re: /^下条带/, stiff: 5, drag: 0.8, max: 0.045, hit: 'legs' }, // pita panjang sampai lantai, di dalam rantai rok
+  { re: /^下条带/, stiff: 5, drag: 0.8, max: 0.045, hit: 'legs' },
 ];
-const SHIFT = { gain: 0.35, max: 0.012 }; // bagian geseran jendela yang diteruskan ke kain, dan batasnya per langkah (m)
+const SHIFT = { gain: 0.35, max: 0.012 };
 const HIT = 0.015;
-// Di bawah ~0,02 mm per tulang per frame tidak terlihat: anggap diam supaya render berhenti.
 const REST_ENERGY = 0.01;
 
 const _v = new THREE.Vector3();
@@ -54,7 +50,6 @@ export function springRig(root, meshes) {
       if (!c.isBone || !tail || !hasWeight(c)) return;
       const head = c.getWorldPosition(new THREE.Vector3()), t = tail.getWorldPosition(new THREE.Vector3());
       const p = SPRING.find(x => x.re.test(c.name)) ?? g;
-      // Collider yang sudah menyentuh ujung saat diam diabaikan untuk joint ini, supaya pose diam tidak berubah.
       const hits = (sets[g.hit] ?? []).filter(k => k.p.distanceTo(t) > k.r + HIT);
       joints.push({ bone: c, rest: c.quaternion.clone(), axis: tail.position.clone().normalize(), len: head.distanceTo(t),
         tail: t, prev: t.clone(), stiff: p.stiff, drag: p.drag, max: p.max, hits });
@@ -71,12 +66,10 @@ function placeColliders(colliders) {
   }
 }
 
-// Kembalikan tulang pegas ke pose diam; panggil sebelum applyPose (yang mengatur pangkal rok mengikuti paha).
 export function springReset(s) {
   for (const j of s.joints) j.bone.quaternion.copy(j.rest);
 }
 
-// Badan pindah sejauh d (m, ruang dunia) karena jendela digeser: ujung tulang tertinggal di tempat, jadi berayun.
 export function springShift(s, d) {
   d = d.clone().multiplyScalar(SHIFT.gain).clampLength(0, SHIFT.max);
   for (const j of s.joints) {
@@ -88,7 +81,6 @@ export function springShift(s, d) {
 const _h = new THREE.Vector3(), _n = new THREE.Vector3(), _dir = new THREE.Vector3(), _to = new THREE.Vector3();
 const _pq = new THREE.Quaternion(), _q = new THREE.Quaternion(), _dq = new THREE.Quaternion(), _I = new THREE.Quaternion(), _m = new THREE.Matrix4();
 
-// Rambut dan kain ikut berpindah bersama tumpuan dan putaran duduk.
 function carry(s, seatYaw) {
   _to.subVectors(s.root.position, s.last);
   const turn = seatYaw - s.seatYaw;
@@ -106,7 +98,6 @@ function carry(s, seatYaw) {
   s.seatYaw = seatYaw;
 }
 
-// Satu langkah verlet untuk satu tulang; mengembalikan jarak geser ujungnya.
 function stepJoint(j, dt) {
   const b = j.bone;
   b.updateMatrix();

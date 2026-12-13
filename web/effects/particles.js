@@ -16,7 +16,6 @@ function canvasTexture(draw) {
   return tex;
 }
 
-// Kupu-kupu bercahaya (motif Shorekeeper): sprite dari canvas, terbang naik sambil mengepak lalu memudar.
 const flyMap = canvasTexture(g => {
   const glow = g.createRadialGradient(32, 32, 2, 32, 32, 30);
   glow.addColorStop(0, '#ffffff');
@@ -30,7 +29,6 @@ const flyMap = canvasTexture(g => {
 });
 const flies = [];
 
-// Tanda di samping kepala: "!" saat notifikasi masuk, ♪ saat suara dinyalakan (dicoret saat dimatikan).
 const markTex = (text, strike = false) => canvasTexture(g => {
   g.font = 'bold 56px sans-serif';
   g.textAlign = 'center';
@@ -73,7 +71,6 @@ export function butterflies(n) {
   wake();
 }
 
-// Suara dinyalakan/dimatikan; dengan `feedback` tampil tanda ♪ dan ucapan konfirmasi.
 export function setSound(on, feedback = true) {
   sound.on = on;
   if (!feedback) return;

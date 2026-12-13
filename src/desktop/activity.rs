@@ -1,6 +1,3 @@
-//! Isyarat aktivitas lokal untuk reaksi Shorekeeper. Ketikan hanya dihitung dari jumlah transfer
-//! perangkat keyboard; tombol dan isi ketikan tidak pernah dibaca.
-
 use super::hyprland::Client;
 use std::collections::HashMap;
 use std::fs;
@@ -22,7 +19,6 @@ impl Cue {
         }
     }
 
-    /// Jeda sebelum reaksi berikutnya boleh muncul, detik.
     fn cooldown(self) -> f64 {
         match self {
             Cue::Typing => 10.0,
@@ -34,10 +30,8 @@ impl Cue {
 
 pub type Counters = HashMap<PathBuf, u64>;
 
-/// Q, A, Z, dan Spasi: perangkat yang punya keempatnya dianggap keyboard.
 const KEYBOARD_KEYS: [u32; 4] = [16, 30, 44, 57];
 
-/// Penghitung transfer tiap keyboard. Receiver USB yang juga mengirim gerak mouse dilewati.
 pub fn keyboard_counters(input_root: &Path) -> Vec<PathBuf> {
     let mut keyboards = Vec::new();
     let mut mice = Vec::new();
@@ -94,13 +88,11 @@ fn classify(device: &Path) -> Option<Device> {
     (i8042 && owned).then(|| Device::Keyboard(irq.join("per_cpu_count")))
 }
 
-/// Kata terakhir bitmap sysfs memuat bit 0–63 (kernel menulis kata tertinggi lebih dulu).
 fn read_hex_word(path: &Path) -> Option<u64> {
     let text = fs::read_to_string(path).ok()?;
     u64::from_str_radix(text.split_whitespace().last()?, 16).ok()
 }
 
-/// Nilai tiap penghitung (`per_cpu_count` berisi angka per CPU yang dijumlahkan).
 pub fn counts(paths: &[PathBuf]) -> Counters {
     paths
         .iter()
@@ -145,7 +137,6 @@ fn is_game(class: &str) -> bool {
     class == "gamescope" || steam || unreal || minecraft || class == "wuthering waves"
 }
 
-/// Memutuskan kapan reaksi aktivitas muncul, dengan jeda antar-reaksi.
 pub struct Activity {
     previous: Counters,
     last_input: f64,
@@ -169,7 +160,6 @@ impl Default for Activity {
 }
 
 impl Activity {
-    /// `client` = jendela fokus (atau `None`), `now` dalam detik monoton.
     pub fn cue(
         &mut self,
         client: Option<&Client>,
@@ -212,7 +202,6 @@ impl Activity {
         Some(kind)
     }
 
-    /// Dua sampel berdekatan membedakan rentetan ketikan dari satu pintasan.
     fn typing(&mut self, delta: u64, now: f64) -> Option<Cue> {
         if delta < 2 {
             return None;

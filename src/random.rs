@@ -1,5 +1,3 @@
-//! Generator acak kecil (xorshift64*) untuk jeda dan arah jalan. Bukan untuk kriptografi.
-
 use std::time::{SystemTime, UNIX_EPOCH};
 
 pub struct Rng(u64);
@@ -24,7 +22,6 @@ impl Rng {
         self.0.wrapping_mul(0x2545_F491_4F6C_DD1D)
     }
 
-    /// Bilangan di [0, 1).
     pub fn unit(&mut self) -> f64 {
         (self.next_u64() >> 11) as f64 / (1u64 << 53) as f64
     }

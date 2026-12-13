@@ -1,5 +1,3 @@
-# Render tiap OBJ dari tools/render-pose.mjs tampak depan dan samping (ortografik, warna acak per mesh).
-#   blender -b --factory-startup --python tools/blender/render_obj.py -- <folder>
 import glob
 import math
 import os
@@ -26,7 +24,6 @@ for path in sorted(glob.glob(os.path.join(folder, '*.obj'))):
     for o in [o for o in sc.objects if o.type == 'MESH']:
         bpy.data.objects.remove(o)
     bpy.ops.wm.obj_import(filepath=path, forward_axis='NEGATIVE_Z', up_axis='Y')
-    # Bingkai yang sama sepanjang transisi, dengan garis tipis setinggi atap.
     duduk = os.path.basename(path).split()[0] in ('1', '10', '11', '12', '13', '14')
     if duduk:
         bpy.ops.mesh.primitive_cube_add(size=1)

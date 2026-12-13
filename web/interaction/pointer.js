@@ -20,7 +20,6 @@ function updateGeomMatrix() {
   toGeom3.setFromMatrix4(toGeom);
 }
 
-// Bagian yang diklik: 'head' (rambut/tudung di atas mata), 'L'/'R' (pipi), 'face', 'handL'/'handR', atau 'body'.
 function pick() {
   const hits = ray.intersectObjects(rig.meshes.filter(m => m.visible), false);
   if (!hits.length) return null;
@@ -45,7 +44,6 @@ function wakeUp() {
   voice('bangun');
 }
 
-// Klik singkat yang langsung bereaksi; true = tidak perlu menahan tekanan.
 function tap(p) {
   if (p.kind === 'face') {
     hold('smile', 1.6);
@@ -92,7 +90,6 @@ function onDown(e) {
   canvas.setPointerCapture(e.pointerId);
 }
 
-// Bukan tanda pengguna aktif: event ini juga muncul saat jendela pet bergerak di bawah kursor yang diam.
 function onMove(e) {
   setNdc(e);
   wake();
@@ -140,7 +137,6 @@ function release() {
   pet.press = null;
 }
 
-// Klik dua kali di kepala: lepas/pasang tudung.
 function toggleVeil(e) {
   setNdc(e);
   if (pick()?.kind !== 'head') return;
@@ -160,12 +156,10 @@ export function installPointer() {
   addEventListener('pointerup', release);
   addEventListener('pointercancel', release);
   canvas.addEventListener('dblclick', toggleVeil);
-  // Scroll: Rust memperbesar/memperkecil jendela dengan kaki tetap di tempat.
   canvas.addEventListener('wheel', e => {
     e.preventDefault();
     post({ type: 'zoom', dir: Math.sign(e.deltaY) });
   }, { passive: false });
-  // Di desktop, klik kanan membuka menu WebKit milik Rust; di browser, klik kanan menyalakan/mematikan suara.
   if (!native) canvas.addEventListener('contextmenu', e => {
     e.preventDefault();
     setSound(!sound.on);

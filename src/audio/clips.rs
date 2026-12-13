@@ -1,10 +1,7 @@
-//! Klip ucapan per kejadian di folder `suara/` (lihat `suara/BACA.txt`).
-
 use crate::config::VOICE_EXTENSIONS;
 use std::fs;
 use std::path::{Path, PathBuf};
 
-/// Klip untuk kejadian `name`: `<name>.ogg`, `<name>-2.wav`, `<name>_hai.mp3`, dst. (bukan `<name>ku.ogg`).
 pub fn voice_files(name: &str, folder: &Path) -> Vec<PathBuf> {
     let Ok(entries) = fs::read_dir(folder) else {
         return Vec::new();

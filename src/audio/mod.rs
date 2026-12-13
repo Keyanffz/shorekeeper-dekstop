@@ -1,7 +1,3 @@
-//! Pemutaran suara lewat rodio. WebAudio WebKitGTK tidak bisa membuka perangkat audio, jadi efek
-//! dirender halaman (PCM) dan diputar di sini; klip ucapan dibaca dari folder `suara/`.
-//! Aliran audio hanya dibuka selama ada suara, supaya perangkat audio bisa tidur saat pet diam.
-
 pub mod clips;
 
 use rodio::buffer::SamplesBuffer;
@@ -11,9 +7,7 @@ use std::num::NonZero;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-/// Aliran ditutup setelah diam selama ini.
 const IDLE_CLOSE: Duration = Duration::from_secs(5);
-/// Setelah gagal membuka perangkat (PipeWire belum siap), coba lagi paling cepat setelah ini.
 const RETRY_AFTER: Duration = Duration::from_secs(30);
 
 #[derive(Default)]
@@ -24,14 +18,10 @@ pub struct Audio {
     failed_at: Option<Instant>,
 }
 
-/// Perubahan yang perlu diteruskan ke halaman setelah `poll`.
 #[derive(Debug, PartialEq, Eq)]
 pub enum Poll {
-    /// Masih ada suara atau aliran masih terbuka: panggil `poll` lagi nanti.
     Active,
-    /// Klip ucapan baru selesai.
     VoiceEnded,
-    /// Semua suara selesai dan aliran sudah ditutup.
     Closed,
 }
 
@@ -54,7 +44,6 @@ impl Audio {
         self.sink.as_ref().map(MixerDeviceSink::mixer)
     }
 
-    /// Putar PCM s16le mono dari halaman.
     pub fn play_pcm(&mut self, pcm: &[u8], rate: u32) -> bool {
         let Some(rate) = NonZero::new(rate) else {
             return false;
@@ -69,7 +58,6 @@ impl Audio {
         true
     }
 
-    /// Mulai klip ucapan (menghentikan yang sedang diputar). `false` = gagal diputar.
     pub fn play_voice(&mut self, path: &Path, volume: f64) -> bool {
         let decoder = match File::open(path)
             .map_err(|e| e.to_string())
@@ -107,7 +95,6 @@ impl Audio {
         self.busy_until = Some(self.busy_until.map_or(end, |b| b.max(end)));
     }
 
-    /// Cek klip yang selesai dan tutup aliran yang menganggur.
     pub fn poll(&mut self) -> Poll {
         if self.voice.as_ref().is_some_and(Player::empty) {
             self.voice = None;

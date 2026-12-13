@@ -1,6 +1,3 @@
-// Cek pose tanpa browser: tulis bentuk badan tiap pose ke OBJ, lalu render dengan tools/blender/render_obj.py.
-//   node tools/render-pose.mjs <folder>
-//   blender -b --factory-startup --python tools/blender/render_obj.py -- <folder>
 import { mkdirSync, writeFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { loadGlb } from './glb-node.mjs';

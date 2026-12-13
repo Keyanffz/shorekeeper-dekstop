@@ -3,7 +3,6 @@ import * as THREE from 'three';
 const { smoothstep } = THREE.MathUtils;
 export const GESTURE_SECONDS = { typing: 3.0, game: 2.1, reading: 3.4 };
 
-// Reaksi aktivitas singkat di badan atas (mengetik, semangat main game, membaca). Kaki tetap mengikuti pose utama.
 export function activityPose(p, kind, age, amount = 1) {
   const duration = GESTURE_SECONDS[kind];
   if (!duration || age <= 0 || age >= duration) return;

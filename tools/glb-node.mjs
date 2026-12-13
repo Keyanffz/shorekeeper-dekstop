@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
-// Node tidak bisa decode gambar, jadi tekstur dibuang dari GLB sebelum di-parse.
 function withoutTextures(buf) {
   const len = buf.readUInt32LE(12);
   const json = JSON.parse(buf.subarray(20, 20 + len));

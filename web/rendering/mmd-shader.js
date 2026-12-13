@@ -1,6 +1,3 @@
-// Potongan GLSL yang disisipkan ke MeshBasicMaterial (lihat materials.js).
-
-// Tarikan pipi digeser sebelum skinning, jadi ikut gerak kepala.
 export const VERT_PARS = 'uniform vec3 pinchC, pinchV;\nuniform float pinchR;\nvarying vec3 vMmdNormal;\n';
 export const VERT_MAIN = `vec3 pd = transformed - pinchC;
 transformed += pinchV * exp(-dot(pd, pd) / (pinchR * pinchR));
@@ -11,7 +8,6 @@ transformed += pinchV * exp(-dot(pd, pd) / (pinchR * pinchR));
   vMmdNormal = normalize(normalMatrix * normal);
 #endif`;
 
-// Warna tekstur × ramp toon menurut arah cahaya, lalu + / × sphere map untuk kilau. Dihitung di ruang gamma seperti MMD.
 export const FRAG_PARS = 'uniform sampler2D toonMap, sphereMap;\nuniform vec3 mmdLight, mmdRim;\nuniform float mmdShadow;\nvarying vec3 vMmdNormal;\n';
 export const FRAG_MAIN = `#include <alphatest_fragment>
 #if defined(USE_MMD_TOON) || defined(USE_MMD_SPHERE)

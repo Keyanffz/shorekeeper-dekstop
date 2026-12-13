@@ -8,8 +8,7 @@ import { clamp, clock } from './math.js';
 import { pet, time, until, setWakeHandler } from './state.js';
 
 const MASK_EVERY_MS = 400;
-const STILL = 1e-4; // perubahan lebih kecil dari ini tidak terlihat
-// Nilai yang bergerak di frame ini dan di frame terakhir yang digambar; dua array dipakai bergantian (tanpa alokasi per frame).
+const STILL = 1e-4;
 let values = [], shown = [];
 let awake = true, idleFrames = 0, wakeTimer = 0, maskAt = -1e9, last = 0, snapshotWanted = false;
 let fpsFrames = 0;
@@ -24,7 +23,6 @@ function frame(t) {
   updateBody(dt, values);
   updateFace(dt, values);
   updateParticles(dt, values);
-  // Gambar ulang hanya kalau ada nilai yang bergerak sejak frame terakhir yang digambar; diam = 0 frame.
   if (unchanged()) {
     if (++idleFrames > 10 && !settling()) sleep();
     return;
@@ -44,7 +42,6 @@ function frame(t) {
   }
 }
 
-// Loop dimatikan saat dijeda atau sudah diam; loop yang cuma berdetak pun membuat WebKit sibuk.
 export function run() {
   renderer.setAnimationLoop(!pet.paused && awake && !pet.leaving ? frame : null);
 }
@@ -58,7 +55,6 @@ export function wake() {
   run();
 }
 
-// Berhenti merender; bangun sendiri saat kedip berikutnya atau ekspresi berwaktu mulai memudar.
 function sleep() {
   awake = false;
   run();
@@ -69,7 +65,6 @@ function sleep() {
   if (Number.isFinite(next)) wakeTimer = setTimeout(wake, Math.max(0, next - time.now) * 1000);
 }
 
-// Paksa gambar ulang walau nilai animasi tidak berubah (ukuran jendela, tudung, snapshot).
 export function invalidate() {
   shown = [];
 }
@@ -80,7 +75,6 @@ export function requestSnapshot() {
   wake();
 }
 
-// Alat ukur `shorekeeper-pet --fps`: jumlah frame yang benar-benar digambar tiap detik.
 export function logFps() {
   fpsFrames = 0;
   setInterval(() => {

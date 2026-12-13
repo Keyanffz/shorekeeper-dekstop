@@ -1,6 +1,3 @@
-//! Protokol halaman ↔ Rust. Halaman mengirim `window.webkit.messageHandlers.pet.postMessage({type, ...})`;
-//! Rust memanggil fungsi `window.pet.*` (lihat `web/core/bridge.js`).
-
 use crate::desktop::activity::Cue;
 use crate::movement::Mode;
 use serde::Deserialize;
@@ -54,35 +51,22 @@ pub fn parse(json: &str) -> Result<Message, serde_json::Error> {
     serde_json::from_str(json)
 }
 
-/// Panggilan dari Rust ke halaman. `window.pet` baru ada setelah model dimuat, jadi semua memakai `?.`.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Call {
-    Cursor {
-        x: f64,
-        y: f64,
-        moved: bool,
-    },
+    Cursor { x: f64, y: f64, moved: bool },
     Pause(bool),
     Motion(Mode, i8),
     Land(f64),
-    Moved {
-        dx: i32,
-        dy: i32,
-        pace: f64,
-    },
+    Moved { dx: i32, dy: i32, pace: f64 },
     Activity(Cue),
     Stay(bool),
-    Sound {
-        on: bool,
-        feedback: bool,
-    },
+    Sound { on: bool, feedback: bool },
     Talk(bool),
     Music(bool),
     Battery(bool),
     Notify,
     Snapshot,
     Bye,
-    /// Tampilkan FPS di konsol (alat ukur `--fps`).
     Fps,
 }
 
@@ -108,7 +92,6 @@ impl Call {
     }
 }
 
-/// Kotak area karakter `[x, y, w, h, ...]` dari halaman; sisa yang tidak genap empat diabaikan.
 pub fn mask_rects(values: &[f64]) -> Vec<[i32; 4]> {
     values
         .as_chunks::<4>()

@@ -1,5 +1,3 @@
-//! Geometri jendela pet di koordinat logis monitor. Tepi bawah jendela = telapak kaki.
-
 use crate::config::{ASPECT, HEIGHT_MAX, HEIGHT_MIN};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -8,7 +6,6 @@ pub struct Screen {
     pub h: i32,
 }
 
-/// Posisi kiri-atas jendela berdiri dan tingginya. `y + h` selalu garis lantai.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Position {
     pub x: f64,
@@ -22,7 +19,6 @@ impl Position {
     }
 }
 
-/// Pembulatan seperti `round()` Python supaya hasil sama dengan versi lama.
 pub fn round(v: f64) -> i32 {
     v.round_ties_even() as i32
 }
@@ -37,12 +33,10 @@ pub fn clamp_pos(x: f64, y: f64, h: i32, screen: Screen) -> (f64, f64) {
     (x.min(max_x).max(0.0), y.min(max_y).max(0.0))
 }
 
-/// Margin atas jendela. Saat duduk jendela turun sejauh `seat_offset`, lantai tetap di `y + h`.
 pub fn window_top(y: f64, h: i32, seat_offset: f64) -> i32 {
     round(y + f64::from(h) * seat_offset)
 }
 
-/// Satu langkah zoom (`direction < 0` = membesar) dengan titik tengah bawah tetap.
 pub fn zoomed(pos: Position, direction: f64, screen: Screen) -> Position {
     let h = f64::from(pos.h);
     let scaled = if direction < 0.0 { h * 1.1 } else { h / 1.1 };

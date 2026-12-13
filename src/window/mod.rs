@@ -1,5 +1,3 @@
-//! Jendela layer-shell transparan di lapisan Top, ditempel ke kiri-atas dan digeser lewat margin.
-
 pub mod menu;
 pub mod position;
 
@@ -22,7 +20,6 @@ impl PetWindow {
         window.set_namespace(NAMESPACE);
         window.set_layer(Layer::Top);
         window.set_keyboard_mode(KeyboardMode::None);
-        // Margin dihitung dari tepi layar, bukan dari bawah bar.
         window.set_exclusive_zone(-1);
         window.set_anchor(Edge::Top, true);
         window.set_anchor(Edge::Left, true);
@@ -30,7 +27,6 @@ impl PetWindow {
             window.set_visual(Some(&visual));
         }
         window.set_app_paintable(true);
-        // Kosongkan jendela sebelum WebKit menggambar, supaya tidak ada kotak hitam/putih sekilas.
         window.connect_draw(|_, cr| {
             cr.set_operator(cairo::Operator::Clear);
             let _ = cr.paint();
@@ -56,7 +52,6 @@ impl PetWindow {
         }
     }
 
-    /// Hanya kotak-kotak ini yang menerima klik; sisanya tembus ke jendela di bawah.
     pub fn set_input_mask(&self, rects: &[[i32; 4]]) {
         let rects: Vec<_> = rects
             .iter()

@@ -1,8 +1,5 @@
-//! Memilih tujuan jalan dan menghitung kecepatan dengan percepatan serta rem.
-
 use crate::random::Rng;
 
-/// (arah, tujuan titik tengah) jalan berikutnya, atau `None` kalau lantainya terlalu sempit.
 pub fn choose_walk(cx: f64, lo: f64, hi: f64, rng: &mut Rng) -> Option<(i8, f64)> {
     if hi - lo < 40.0 {
         return None;
@@ -15,7 +12,6 @@ pub fn choose_walk(cx: f64, lo: f64, hi: f64, rng: &mut Rng) -> Option<(i8, f64)
     Some((dir, target.clamp(lo, hi)))
 }
 
-/// Kecepatan baru dan jarak tempuh satu frame. Rem sebelum tujuan supaya kaki dan jendela berhenti bersama.
 pub fn walk_step(speed: f64, cruise: f64, remaining: f64, dt: f64) -> (f64, f64) {
     let accel = cruise / 0.28;
     let speed = cruise

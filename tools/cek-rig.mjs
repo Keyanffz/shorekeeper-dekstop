@@ -1,4 +1,3 @@
-// Cek rig tanpa browser: node tools/cek-rig.mjs (butuh build/shorekeeper.glb).
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { loadGlb } from './glb-node.mjs';
@@ -24,7 +23,6 @@ assert.equal(rig.meshes.filter(m => FACE.has(m.material.name)).length, 16);
 assert.equal(rig.meshes.filter(m => HAIR.has(m.material.name)).length, 5);
 assert.equal(rig.veil.length, 2);
 
-// Sisi morph: jumlah geser vertex di +X dikurangi -X. Positif = sisi kiri karakter.
 const side = n => {
   let s = 0;
   for (const m of rig.meshes) {
@@ -74,7 +72,6 @@ assert.ok(wr.y > el.y + 0.12 && Math.abs(wr.x - el.x) < 0.08, 'lengan bawah tega
 assert.ok(wr.y > sh.y && wr.x > 0.2, 'tangan di atas bahu, di samping kepala');
 pose(0);
 
-// Telapak menghadap depan saat melambai: jari ke atas, telunjuk di sisi kepala, kelingking di luar.
 applyPose(rig.body, fullPose({ armDown: 0.6, wave: [1, 1] }));
 update();
 const W = n => scene.getObjectByName(n).getWorldPosition(V());
@@ -83,7 +80,6 @@ for (const [s, k] of [['L', 1], ['R', -1]]) {
   assert.ok(W('小指１' + s).sub(W('人指１' + s)).normalize().x * k > 0.9, `telapak ${s} menghadap depan`);
 }
 
-// Jalan dan jongkok: kaki yang menumpu tetap menapak (pergelangan kaki ~0,117 m seperti saat berdiri).
 const ankle = s => scene.getObjectByName('足首D' + s).getWorldPosition(V()).y;
 const ground = [];
 for (const move of [...[0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ walk: 1, phase: i * Math.PI / 4 })), { crouch: 1 }]) {
@@ -119,7 +115,6 @@ for (const kind of ['typing', 'game', 'reading']) {
   }
 }
 
-// Sampel turun dan naik pada laju render pet. Lantai ikut berpindah di dalam canvas.
 const frameCount = Math.round(SIT.seconds * 30);
 const camera = new THREE.PerspectiveCamera(20, 0.68, 0.1, 20);
 camera.position.set(0, 0.88, 0.88 / Math.tan(Math.PI / 18));
@@ -155,7 +150,6 @@ for (let frame = 0; frame <= 2 * frameCount; frame++) {
       'masih ada ruang untuk telapak di canvas');
   }
   if (frame === frameCount) {
-    // Dua titik permukaan di bawah pangkal paha model resmi.
     for (const i of [3539, 4764]) {
       const contact = world(byMat('腿'), i);
       assert.ok(Math.abs(contact.y - floor.y) < 0.01, 'pantat menyentuh atap');
@@ -171,7 +165,6 @@ applyPose(rig.body, fullPose({ armDown: 0.6 }));
 plantFeet(rig.body, 1);
 update();
 
-// Spring bone kain/rambut/dada: diam tetap diam, digeser berayun lalu tenang lagi, tidak menembus collider.
 const S = springRig(scene, rig.meshes);
 const spring = (move = {}, dt = 1 / 30) => {
   springReset(S);

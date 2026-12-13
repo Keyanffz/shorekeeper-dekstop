@@ -1,5 +1,3 @@
-//! Menu klik kanan: Tetap di tempat dan Suara, sebagai item menu WebKit.
-
 use gtk::gio::SimpleAction;
 use gtk::gio::prelude::*;
 use gtk::glib::ToVariant;
@@ -27,8 +25,6 @@ impl Toggle {
     }
 }
 
-/// `state` memberi nilai sekarang tiap menu dibuka; `on_toggle` dipanggil dengan nilai baru.
-/// `on_open` dijalankan setiap menu dibuka (pet berhenti jalan supaya menu tidak lari).
 pub fn attach(
     view: &WebView,
     state: impl Fn(Toggle) -> bool + 'static,

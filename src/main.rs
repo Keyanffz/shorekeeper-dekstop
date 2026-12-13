@@ -1,9 +1,3 @@
-//! Desktop pet 3D Shorekeeper untuk Hyprland.
-//!
-//! shorekeeper-pet                         nyalakan; kalau sudah nyala, sembunyikan (SUPER+P)
-//! shorekeeper-pet --fps                   sama, plus catat FPS halaman tiap detik ke konsol
-//! shorekeeper-pet --snapshot out.png [tinggi] [tudung 1/0]   simpan render canvas pet ke PNG
-
 mod app;
 mod audio;
 mod channel;

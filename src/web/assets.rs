@@ -1,6 +1,3 @@
-//! Aset halaman disajikan lewat skema `pet://` milik WebKit, tanpa server HTTP dan tanpa port.
-//! Hanya folder di `ALLOWED` yang bisa dibaca; `..` dan path lain ditolak.
-
 use gtk::gio::prelude::*;
 use gtk::gio::{self, IOErrorEnum};
 use gtk::glib;
@@ -10,7 +7,6 @@ use webkit2gtk::{
 };
 
 pub const SCHEME: &str = "pet";
-/// Alamat halaman utama.
 pub const INDEX: &str = "pet://app/web/index.html";
 const ALLOWED: [&str; 4] = [
     "web/",
@@ -19,7 +15,6 @@ const ALLOWED: [&str; 4] = [
     "node_modules/three/",
 ];
 
-/// Path file untuk path URI (`/web/main.js`), atau `None` kalau di luar daftar izin.
 pub fn resolve(root: &Path, uri_path: &str) -> Option<PathBuf> {
     let relative = uri_path.strip_prefix('/')?;
     let clean = Path::new(relative)
@@ -49,7 +44,6 @@ pub fn content_type(path: &Path) -> &'static str {
     }
 }
 
-/// Daftarkan skema di konteks WebKit. File dibaca WebKit sebagai stream, tidak dimuat penuh di main loop.
 pub fn register(context: &WebContext, root: PathBuf) {
     if let Some(security) = context.security_manager() {
         security.register_uri_scheme_as_secure(SCHEME);

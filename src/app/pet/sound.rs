@@ -1,5 +1,3 @@
-//! Klip ucapan dan efek suara dari halaman.
-
 use super::Pet;
 use crate::audio::{self, Audio, Poll};
 use crate::web::Call;
@@ -7,7 +5,6 @@ use gtk::glib::{self, ControlFlow};
 use std::time::Duration;
 
 impl Pet {
-    /// Satu klip ucapan sekaligus; notifikasi memotong yang sedang bicara.
     pub(crate) fn say(&mut self, name: &str, volume: f64) {
         let files = audio::clips::voice_files(name, &self.paths.voices);
         let Some(file) = self.rng.pick(&files).cloned() else {
@@ -36,7 +33,6 @@ impl Pet {
         }
     }
 
-    /// Cek klip selesai dan tutup aliran audio yang menganggur, hanya selama aliran terbuka.
     fn watch_audio(&mut self) {
         if self.audio_timer.is_some() {
             return;

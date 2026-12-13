@@ -1,5 +1,3 @@
-//! Menyeret pet: jendela mengikuti kursor sampai tombol dilepas.
-
 use super::Pet;
 use crate::window::position::{clamp_pos, round};
 use gtk::glib::{self, ControlFlow};

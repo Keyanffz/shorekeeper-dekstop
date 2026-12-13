@@ -1,5 +1,3 @@
-//! Menangani pesan dari halaman.
-
 use super::Pet;
 use crate::movement::Mode;
 use crate::web::bridge::mask_rects;
@@ -17,7 +15,6 @@ impl Pet {
                 }
             }
             Message::Zoom { dir } => {
-                // Dihitung dari posisi yang sudah dibulatkan, sama seperti jendela yang tampil.
                 let shown = Position {
                     x: f64::from(round(self.pos.x)),
                     y: f64::from(round(self.pos.y)),
@@ -61,7 +58,6 @@ impl Pet {
         }
     }
 
-    /// Model selesai dimuat: `window.pet` sudah ada, jadi kirim seluruh keadaan sekarang.
     fn on_ready(&mut self, mps: f64, view_h: f64) {
         self.ready = true;
         if mps > 0.0 && view_h > 0.0 {

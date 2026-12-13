@@ -2,12 +2,10 @@ import * as THREE from 'three';
 import { OutlineEffect } from 'three/addons/effects/OutlineEffect.js';
 import { native } from '../core/native.js';
 
-// Kenop yang perlu disetel sambil dilihat. Tepi bawah jendela = telapak kaki.
 export const VIEW_H = 1.76;
 const FOCUS_Y = VIEW_H / 2, FOV = 20;
 const CAM_DIST = VIEW_H / 2 / Math.tan(THREE.MathUtils.degToRad(FOV / 2));
 
-// Latar gelap hanya untuk uji di browser; di pet halaman harus transparan sejak frame pertama (tanpa kedip).
 if (!native) document.body.style.background = 'radial-gradient(ellipse at 50% 35%, #1b2747, #060912 75%)';
 
 export const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });

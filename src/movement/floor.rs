@@ -1,8 +1,5 @@
-//! Lantai tempat pet berdiri: dasar layar dan atap jendela yang cukup tinggi.
-
 use crate::window::position::Screen;
 
-/// Jendela terlihat di koordinat monitor. `id` = alamat jendela Hyprland.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct WindowBox {
     pub id: u64,
@@ -12,7 +9,6 @@ pub struct WindowBox {
     pub fullscreen: bool,
 }
 
-/// Garis lantai horizontal. `window = None` berarti dasar layar.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Floor {
     pub y: f64,
@@ -21,7 +17,6 @@ pub struct Floor {
     pub window: Option<u64>,
 }
 
-/// Dasar layar plus atap jendela yang muat untuk pet setinggi `h`.
 pub fn floor_lines(screen: Screen, windows: &[WindowBox], h: i32) -> Vec<Floor> {
     let ground = Floor {
         y: f64::from(screen.h),
@@ -45,7 +40,6 @@ fn under(line: &Floor, cx: f64) -> bool {
     line.x0 <= cx && cx <= line.x1
 }
 
-/// Lantai yang sedang dipijak kaki (toleransi 3 px).
 pub fn support(lines: &[Floor], cx: f64, bottom: f64) -> Option<Floor> {
     lines
         .iter()
@@ -53,7 +47,6 @@ pub fn support(lines: &[Floor], cx: f64, bottom: f64) -> Option<Floor> {
         .find(|l| under(l, cx) && (bottom - l.y).abs() <= 3.0)
 }
 
-/// Lantai teratas yang dilewati kaki saat jatuh dari `prev_bottom` ke `bottom`.
 pub fn landing(lines: &[Floor], cx: f64, prev_bottom: f64, bottom: f64) -> Option<Floor> {
     lines
         .iter()
@@ -62,7 +55,6 @@ pub fn landing(lines: &[Floor], cx: f64, prev_bottom: f64, bottom: f64) -> Optio
         .min_by(|a, b| a.y.total_cmp(&b.y))
 }
 
-/// Rentang titik tengah pet: di dasar layar badan tetap di layar, di atap jendela kaki tetap di atap.
 pub fn walk_range(line: &Floor, width: i32) -> (f64, f64) {
     let w = f64::from(width);
     let margin = if line.window.is_none() {
@@ -73,7 +65,6 @@ pub fn walk_range(line: &Floor, width: i32) -> (f64, f64) {
     (line.x0 + margin, line.x1 - margin)
 }
 
-/// Lantai jendela yang sama dengan `previous` tetapi sudah bergeser.
 pub fn moved_floor(lines: &[Floor], previous: &Floor) -> Option<Floor> {
     let id = previous.window?;
     lines

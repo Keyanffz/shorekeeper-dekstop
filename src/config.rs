@@ -1,26 +1,18 @@
-//! Konstanta perilaku pet dan lokasi file runtime.
-
 use std::env;
 use std::path::PathBuf;
 
 pub const NAMESPACE: &str = "shorekeeper-pet";
-/// Lebar/tinggi jendela: badan penuh, rok, dan tangan yang melambai muat.
 pub const ASPECT: f64 = 0.68;
 pub const HEIGHT_MIN: i32 = 200;
 pub const HEIGHT_MAX: i32 = 1000;
 pub const HEIGHT_START: i32 = 420;
-/// Percepatan jatuh, px/s².
 pub const GRAVITY: f64 = 2600.0;
-/// Persen baterai yang dianggap lemah saat tidak dicas.
 pub const LOW_BATTERY: u8 = 20;
-/// Tinggi lompatan kaget saat notifikasi, kali tinggi pet.
 pub const HOP: f64 = 0.25;
 pub const VOICE_EXTENSIONS: [&str; 4] = ["ogg", "wav", "flac", "mp3"];
 
-/// Semua path yang dipakai pet, dihitung sekali dari environment.
 #[derive(Debug, Clone)]
 pub struct Paths {
-    /// Root proyek: berisi web/, build/, node_modules/three/, dan suara/.
     pub root: PathBuf,
     pub pidfile: PathBuf,
     pub lockfile: PathBuf,

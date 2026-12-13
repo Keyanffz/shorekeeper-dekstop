@@ -4,9 +4,8 @@ import { clock } from '../core/math.js';
 import { pet, hold, wake, setAsleep } from '../core/state.js';
 import { voice } from '../audio/sound.js';
 
-const SLEEP_AFTER = { day: 300, night: 60 }; // detik tanpa gerak kursor/klik; malam = 23.00–05.00
+const SLEEP_AFTER = { day: 300, night: 60 };
 
-// Tiap 5 detik: tidur kalau lama tak ada gerak kursor/klik, atau sesekali iseng (lihat sekitar, ketuk kaki, menguap).
 function idleTick() {
   const idleFor = clock() - pet.lastActive, hour = new Date().getHours();
   if (pet.asleep || pet.press || pet.paused || pet.motion.mode !== 'idle') return;

@@ -1,10 +1,7 @@
-//! Baterai lemah = sedang tidak dicas dan kapasitas di bawah ambang.
-
 use crate::config::LOW_BATTERY;
 use std::fs;
 use std::path::Path;
 
-/// Baterai pertama yang terbaca di `/sys/class/power_supply/BAT*`. Tanpa baterai = tidak lemah.
 pub fn low(power_supply: &Path) -> bool {
     let Ok(entries) = fs::read_dir(power_supply) else {
         return false;

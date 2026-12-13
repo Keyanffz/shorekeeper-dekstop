@@ -1,10 +1,9 @@
 import { canvas, gl, renderer } from './renderer.js';
 import { native, post } from '../core/native.js';
 
-const STEP = 4; // ukuran sel sampel, px canvas
+const STEP = 4;
 let pixels = new Uint8Array(0);
 
-// Bentuk karakter (alpha > 0) dikirim ke Rust sebagai daftar kotak; di luar itu klik tembus ke jendela di bawah.
 export function sendMask() {
   if (!native) return;
   const w = canvas.width, h = canvas.height, r = renderer.getPixelRatio();

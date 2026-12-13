@@ -1,15 +1,11 @@
-//! Satu pet saja. Menjalankan pet lagi saat sudah tampil = menyembunyikannya.
-
 use std::fs::{self, File, OpenOptions, TryLockError};
 use std::io;
 use std::path::Path;
 use std::thread;
 use std::time::{Duration, Instant};
 
-/// Nama yang dicari di `/proc/<pid>/cmdline` untuk memastikan pid milik pet.
 pub const MARKER: &str = "shorekeeper-pet";
 
-/// pid pet yang sedang tampil menurut pidfile, kalau prosesnya masih hidup dan memang pet.
 pub fn running_pid(pid_path: &Path, marker: &str) -> Option<i32> {
     let pid: i32 = fs::read_to_string(pid_path).ok()?.trim().parse().ok()?;
     let cmdline = fs::read(format!("/proc/{pid}/cmdline")).ok()?;
@@ -18,8 +14,6 @@ pub fn running_pid(pid_path: &Path, marker: &str) -> Option<i32> {
         .then_some(pid)
 }
 
-/// Kunci yang dipegang selama pet hidup. `None` = jangan jalan: pet lain sedang tampil (lalu `hide`
-/// dipanggil dengan pid-nya) atau pet lama tidak selesai menutup dalam `wait`.
 pub fn acquire(
     lock_path: &Path,
     pid_path: &Path,
@@ -46,14 +40,11 @@ pub fn acquire(
         if pid.is_some() || Instant::now() >= deadline {
             return Ok(None);
         }
-        // Pet lama sedang memudar (pidfile sudah dilepas): tunggu, lalu tampil.
         thread::sleep(Duration::from_millis(50));
     }
 }
 
-/// Minta pet lain menutup diri dengan SIGTERM.
 pub fn terminate(pid: i32) {
-    // SAFETY: kill() hanya mengirim sinyal; pid berasal dari pidfile yang sudah dicek cmdline-nya.
     unsafe {
         libc::kill(pid, libc::SIGTERM);
     }

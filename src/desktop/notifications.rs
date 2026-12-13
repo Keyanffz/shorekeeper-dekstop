@@ -1,6 +1,3 @@
-//! Notifikasi masuk = panggilan `Notify` di session bus. Koneksi khusus menjadi monitor D-Bus
-//! (cara kerja `dbus-monitor`), jadi tidak ada proses anak.
-
 use crate::channel::Sender;
 use gtk::gio::{
     self, BusType, DBusCallFlags, DBusConnection, DBusConnectionFlags, DBusMessage, DBusMessageType,
@@ -9,7 +6,6 @@ use gtk::glib::{self, ToVariant};
 
 const RULE: &str = "type='method_call',interface='org.freedesktop.Notifications',member='Notify'";
 
-/// Kirim `()` ke `notify` setiap ada notifikasi baru. Gagal = reaksi notifikasi mati, pet tetap jalan.
 pub fn watch(notify: Sender<()>) {
     glib::MainContext::default().spawn_local(async move {
         if let Err(e) = start(notify).await {
@@ -23,7 +19,6 @@ async fn start(notify: Sender<()>) -> Result<(), glib::Error> {
     let flags =
         DBusConnectionFlags::AUTHENTICATION_CLIENT | DBusConnectionFlags::MESSAGE_BUS_CONNECTION;
     let conn = DBusConnection::for_address_future(&address, flags, None).await?;
-    // Berjalan di thread GDBus: hanya memakai Sender yang aman lintas thread.
     conn.add_filter(move |_, msg, incoming| filter(&notify, msg, incoming));
     let args = (vec![RULE], 0u32).to_variant();
     conn.call_future(
@@ -37,13 +32,11 @@ async fn start(notify: Sender<()>) -> Result<(), glib::Error> {
         -1,
     )
     .await?;
-    // Tugas ini (dan koneksinya) hidup selama main loop berjalan.
     std::future::pending::<()>().await;
     drop(conn);
     Ok(())
 }
 
-/// Panggilan yang terlihat sebagai monitor tidak boleh diproses GDBus (monitor dilarang membalas).
 fn filter(notify: &Sender<()>, msg: &DBusMessage, incoming: bool) -> Option<DBusMessage> {
     if !incoming || msg.message_type() != DBusMessageType::MethodCall {
         return Some(msg.clone());

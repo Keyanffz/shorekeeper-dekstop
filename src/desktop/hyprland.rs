@@ -1,5 +1,3 @@
-//! IPC Hyprland lewat socket `.socket.sock` (tanpa `hyprctl`).
-
 use crate::movement::floor::WindowBox;
 use crate::window::position::{Screen, round};
 use serde::Deserialize;
@@ -9,7 +7,6 @@ use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 use std::time::Duration;
 
-/// Batas tunggu tiap permintaan, supaya Hyprland yang macet tidak membekukan pet.
 const TIMEOUT: Duration = Duration::from_millis(500);
 
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -117,7 +114,6 @@ impl Hyprland {
         self.json("j/clients")
     }
 
-    /// Nama monitor yang memuat layer dengan namespace ini.
     pub fn layer_monitor(&self, namespace: &str) -> io::Result<Option<String>> {
         let layers: HashMap<String, LayerMonitor> = self.json("j/layers")?;
         Ok(layers.into_iter().find_map(|(name, m)| {
@@ -156,12 +152,10 @@ pub fn visible_clients<'a>(
     })
 }
 
-/// Lapisan Top tertutup app fullscreen, jadi render dijeda; begitu juga saat layar mati.
 pub fn paused(mon: &Monitor, clients: &[Client]) -> bool {
     !mon.dpms_status || visible_clients(mon, clients).any(|c| c.fullscreen >= 2)
 }
 
-/// Jendela terlihat di koordinat monitor, untuk mencari atap tempat berdiri.
 pub fn window_boxes(mon: &Monitor, clients: &[Client]) -> Vec<WindowBox> {
     visible_clients(mon, clients)
         .map(|c| WindowBox {

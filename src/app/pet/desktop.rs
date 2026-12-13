@@ -1,5 +1,3 @@
-//! Reaksi pet terhadap desktop: jendela dan layar, kursor, notifikasi, dan musik.
-
 use super::Pet;
 use crate::desktop::Snapshot;
 use crate::desktop::hyprland;
@@ -42,7 +40,6 @@ impl Pet {
         }
     }
 
-    /// Kirim posisi kursor relatif ke jendela, juga saat kursor di atas jendela lain.
     pub(crate) fn on_cursor_timer(&mut self) {
         if self.paused != Some(false) {
             return;
@@ -55,7 +52,6 @@ impl Pet {
             cx - f64::from(self.monitor.x + round(self.pos.x)),
             cy - f64::from(self.monitor.y + top),
         );
-        // Yang dihitung "pengguna aktif" hanya gerak kursor di layar, bukan gerak jendela pet.
         let moved = self.cursor_abs != Some((cx, cy));
         if self.cursor_rel != Some(rel) || moved {
             self.cursor_rel = Some(rel);

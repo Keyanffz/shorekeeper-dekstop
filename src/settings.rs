@@ -1,5 +1,3 @@
-//! Posisi dan pilihan pet yang disimpan antar-sesi. Format JSON sama dengan versi Python.
-
 use crate::config::{HEIGHT_MAX, HEIGHT_MIN, HEIGHT_START};
 use crate::window::position::{Position, Screen, clamp_pos, round, width};
 use serde::Deserialize;
@@ -32,7 +30,6 @@ fn yes() -> bool {
     true
 }
 
-/// Posisi awal: kanan bawah layar.
 pub fn initial(screen: Screen) -> Settings {
     let h = HEIGHT_START;
     let pos = Position {
@@ -48,7 +45,6 @@ pub fn initial(screen: Screen) -> Settings {
     }
 }
 
-/// Pulihkan pengaturan. File tidak ada atau rusak = posisi awal; posisi ditarik masuk layar.
 pub fn load(path: &Path, screen: Screen) -> Settings {
     let stored = fs::read_to_string(path)
         .ok()
@@ -66,7 +62,6 @@ pub fn load(path: &Path, screen: Screen) -> Settings {
     }
 }
 
-/// Simpan secara atomik (tulis file sementara lalu rename).
 pub fn save(path: &Path, s: &Settings) -> io::Result<()> {
     if let Some(dir) = path.parent() {
         fs::create_dir_all(dir)?;

@@ -11,7 +11,6 @@ const cheek = [spring(), spring(), spring()];
 let nextBlink = 2, blinkAt = -1;
 export const nextBlinkAt = () => nextBlink;
 
-// Kedip acak 2–6 detik, kadang dua kali beruntun.
 function blink() {
   const now = time.now;
   if (now > nextBlink) {
@@ -26,7 +25,6 @@ function targets() {
   const smile = lvl('smile'), pout = lvl('pout'), pat = lvl('pat'), surprise = lvl('surprise'), yawn = lvl('yawn');
   const wince = Math.max(lvl('winceL'), lvl('winceR')), lifted = pet.press?.kind === 'body' ? 1 : 0;
   const pull = isCheek(pet.press?.kind) && pet.press.moved ? 0.8 : 0, sleepy = pet.lowBattery ? 1 : 0;
-  // Klip ucapan sedang diputar: mulut membuka-tutup ~6 Hz, bergantian あ/お.
   const talk = lvl('talk') * 0.8 * Math.max(0, Math.sin(time.now * 38)), round = Math.floor(time.now * 6) % 3 === 0;
   return {
     [MORPH.smileEyes]: smile, [MORPH.smileBrow]: Math.max(smile * 0.8, pat * 0.6),

@@ -1,6 +1,3 @@
-//! Gerak jendela pet: jatuh dengan gravitasi, mendarat di lantai, ikut jendela tempatnya berdiri,
-//! dan sesekali jalan. Animasi badannya di halaman (`window.pet.motion`).
-
 pub mod floor;
 pub mod walk;
 
@@ -27,7 +24,6 @@ impl Mode {
     }
 }
 
-/// Akibat satu langkah logika yang harus diteruskan ke jendela dan halaman.
 #[derive(Debug, Default, PartialEq)]
 pub struct Outcome {
     pub mode: Option<(Mode, i8)>,
@@ -44,7 +40,6 @@ pub struct Motion {
     floor: Option<Floor>,
     target: f64,
     wait: f64,
-    /// Kecepatan jalan dalam tinggi pet per detik, dari gaya jalan di halaman.
     pub speed: f64,
     pub asleep: bool,
     pub seat_offset: f64,
@@ -70,12 +65,10 @@ impl Motion {
         }
     }
 
-    /// Mode `--snapshot`: tidak pernah mulai jalan sendiri.
     pub fn stay_put(&mut self) {
         self.wait = f64::INFINITY;
     }
 
-    /// Rasio kecepatan jalan sekarang terhadap kecepatan jelajah, untuk ayunan kain.
     pub fn pace(&self, h: i32) -> f64 {
         self.walk_speed / (self.speed * f64::from(h))
     }
@@ -101,7 +94,6 @@ impl Motion {
         out
     }
 
-    /// Hentikan jalan (menu dibuka, pet disentuh, atau tertidur).
     pub fn stop_walking(&mut self, rng: &mut Rng) -> Outcome {
         if self.mode == Mode::Walk {
             self.rest(8.0, 25.0, rng)
@@ -110,7 +102,6 @@ impl Motion {
         }
     }
 
-    /// Lompat kaget: kecepatan awal ke atas supaya puncaknya `HOP` × tinggi pet, lalu jatuh seperti biasa.
     pub fn hop(&mut self, h: i32, can_move: bool) -> Outcome {
         let mut out = Outcome::default();
         if !self.stay && can_move && self.mode != Mode::Fall {
@@ -121,7 +112,6 @@ impl Motion {
         out
     }
 
-    /// Notifikasi masuk. Kalau sedang duduk, lompatnya ditunda sampai berdiri.
     pub fn notify(&mut self, h: i32, can_move: bool) -> Outcome {
         if self.seat_offset != 0.0 && !self.stay {
             self.pending_hop = true;
@@ -139,7 +129,6 @@ impl Motion {
         Outcome::default()
     }
 
-    /// Mulai diseret: berhenti dan lepas dari lantai.
     pub fn grab(&mut self, rng: &mut Rng) -> Outcome {
         self.floor = None;
         self.rest(8.0, 25.0, rng)
@@ -151,14 +140,12 @@ impl Motion {
         self.stop_walking(rng)
     }
 
-    /// Reaksi aktivitas mulai: jalan berhenti dan jeda sebelum jalan lagi minimal 4 detik.
     pub fn hold_for_cue(&mut self, rng: &mut Rng) -> Outcome {
         let out = self.stop_walking(rng);
         self.wait = self.wait.max(4.0);
         out
     }
 
-    /// Satu langkah fisika `dt` detik. Pemanggil tidak memanggilnya selama dijeda atau diseret.
     pub fn tick(&mut self, pos: &mut Position, lines: &[Floor], dt: f64, rng: &mut Rng) -> Outcome {
         let mut out = Outcome::default();
         let width = pos.width();

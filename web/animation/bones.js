@@ -3,7 +3,6 @@ import { SIT, lowering } from './pose.js';
 
 const { smoothstep, lerp } = THREE.MathUtils;
 
-// Putar bone pada sumbu dunia: yaw > 0 menoleh ke +X, pitch > 0 menunduk, roll > 0 miring ke +X.
 export function turner(bone) {
   const rest = bone.quaternion.clone();
   const p = bone.parent.getWorldQuaternion(new THREE.Quaternion());
@@ -15,7 +14,6 @@ export function turner(bone) {
   };
 }
 
-// Puntir lengan bawah (rad) seperti bone append MMD: 手捩 penuh, 手捩1–3 25/50/75% supaya kulitnya tidak terpilin.
 function forearmTwist(bone, s) {
   const main = bone(`手捩.${s}`), axis = main.position.clone().normalize(), q = new THREE.Quaternion();
   const parts = [[main, 1], [bone(`手捩1.${s}`), 0.25], [bone(`手捩2.${s}`), 0.5], [bone(`手捩3.${s}`), 0.75]]
@@ -23,7 +21,6 @@ function forearmTwist(bone, s) {
   return a => { for (const p of parts) p.b.quaternion.copy(q.setFromAxisAngle(axis, a * p.f)).multiply(p.rest); };
 }
 
-// Kaki dan rok digerakkan bone D (足D, ひざD, 足首D); bone FK 足/ひざ tidak punya bobot.
 export function bodyRig(root, bone) {
   const t = n => turner(bone(n));
   const pair = n => [t(`${n}.L`), t(`${n}.R`)];
@@ -40,8 +37,6 @@ export function bodyRig(root, bone) {
   };
 }
 
-// p: rootYaw, rootX, rootZ, spine[yaw,pitch], neck/head[yaw,pitch,roll], eyes[yaw,pitch], dan per sisi [L,R]:
-// armPitch, armRoll, elbowPitch, elbowRoll, twist (roll/puntir ditulis untuk sisi kiri, kanan dicerminkan), thigh, knee, ankle.
 export function applyPose(b, p) {
   b.root.rotation.y = p.rootYaw;
   b.root.position.x = p.rootX;
@@ -62,7 +57,6 @@ export function applyPose(b, p) {
   for (const s of b.skirt) s.turn(0, s.k * p.thigh[s.side]);
 }
 
-// Tinggi lantai di dalam bingkai. Rust menurunkan jendela sejauh proyeksi lantai ini.
 const _v = new THREE.Vector3();
 export function plantFeet(b, amount, sit = 0) {
   b.root.position.y = 0;
@@ -74,7 +68,6 @@ export function plantFeet(b, amount, sit = 0) {
   const transfer = smoothstep(sit, 0.54, 0.66);
   const midHip = b.hips[0].getWorldPosition(b.floorPoint).lerp(b.hips[1].getWorldPosition(_v), 0.5);
   const drop = lerp(footY, midHip.y - SIT.seatDepth, transfer) * lerp(amount, 1, transfer);
-  // Ruang di bawah garis duduk cukup untuk betis dan telapak.
   const floorY = SIT.floorY * lowering(sit);
   b.root.position.y = floorY - drop;
   return b.floorPoint.set(0, floorY, midHip.z * transfer);

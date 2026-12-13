@@ -1,5 +1,3 @@
-//! Siklus hidup aplikasi: kunci satu instans, buat jendela dan halaman, sambungkan sumber kejadian.
-
 mod pet;
 
 use crate::channel;
@@ -20,9 +18,9 @@ use std::rc::Rc;
 use std::time::Duration;
 
 pub enum Mode {
-    /// Tampilkan pet; kalau sudah tampil, sembunyikan.
-    Toggle { fps: bool },
-    /// Simpan render canvas pet ke PNG lalu keluar (alat cek tampilan, bukan screenshot layar).
+    Toggle {
+        fps: bool,
+    },
     Snapshot {
         out: PathBuf,
         height: i32,
@@ -117,7 +115,6 @@ fn build(parts: Parts) -> Shared {
     Rc::new_cyclic(|me| RefCell::new(Pet::new(me.clone(), parts)))
 }
 
-/// Sambungkan pesan halaman, menu, timer, dan pengamat desktop ke `pet`.
 fn connect(pet: &Shared) -> std::io::Result<()> {
     let weak = Rc::downgrade(pet);
     let with = move |f: fn(&mut Pet)| {

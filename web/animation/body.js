@@ -13,10 +13,8 @@ import { pet, time, lvl } from '../core/state.js';
 const ARM_DOWN = 0.6, MUSIC_HZ = 1.8, BREATH_SECONDS = 3.2;
 const GESTURE_MAX = Math.max(...Object.values(GESTURE_SECONDS));
 const tmp = new THREE.Vector3();
-// Keadaan badan antar-frame. grooveAmt juga dibaca face.js (senyum saat bergoyang).
 export const body = { walkAmt: 0, airAmt: 0, walkPhase: 0, faceYaw: 0, grooveAmt: 0, musicPhase: 0, sitAmt: 0, sitDirection: 0, doze: 0, arms: { L: 0, R: 0 } };
 
-// Duduk saat tertidur, bangun saat dibangunkan; transisinya SIT.seconds dan direm sebelum berbalik arah.
 function updateSit(dt) {
   const direction = pet.asleep ? 1 : -1;
   if (body.sitAmt === 0 || body.sitAmt === 1) body.sitDirection = direction;
@@ -37,7 +35,6 @@ function updateMovement(dt) {
   for (const s of ['L', 'R']) body.arms[s] += (lvl('wave' + s) - body.arms[s]) * ease(6, dt);
 }
 
-// Reaksi aktivitas berhenti memudar kalau pet disentuh, jalan, tidur, atau notifikasi masuk.
 function applyGesture(p, dt) {
   const g = pet.gesture;
   if (!g) return;
@@ -69,7 +66,6 @@ export function updateBody(dt, values) {
   springReset(springs);
   applyPose(rig.body, p);
   const floor = plantFeet(rig.body, 1 - body.airAmt, body.sitAmt);
-  // Letak garis duduk di layar; Rust menurunkan jendela sejauh itu supaya pantat tepat di tepi lantai.
   if (native && body.sitAmt !== prevSit) {
     const offset = (tmp.copy(floor).project(camera).y + 1) / 2;
     post({ type: 'seat', offset: body.sitAmt ? offset : 0 });
@@ -79,5 +75,4 @@ export function updateBody(dt, values) {
   values.push(rig.body.root.position.y, springs.energy);
 }
 
-// Masih ada gerak yang belum selesai walau semua nilai sesaat diam (napas, mendarat, reaksi aktivitas).
 export const settling = () => pet.gesture || time.now - pet.breathAt < BREATH_SECONDS || time.now - pet.landAt < 0.48;

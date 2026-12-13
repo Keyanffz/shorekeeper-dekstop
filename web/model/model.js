@@ -3,7 +3,6 @@ import { VEIL } from './parts.js';
 import { toBasic } from '../rendering/materials.js';
 import { bodyRig } from '../animation/bones.js';
 
-// three.js menyimpan semua morph tiap mesh sebagai tekstur penuh (~130 MB di model ini); buang yang isinya nol.
 function pruneMorphs(mesh, done) {
   const g = mesh.geometry;
   if (!done.has(g)) {
@@ -21,7 +20,6 @@ function pruneMorphs(mesh, done) {
 
 export const findBone = root => n => root.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(n));
 
-// Siapkan model GLB: material MMD, morph yang terpakai, bone penting, dan rig badan.
 export function setupModel(root, shading = {}) {
   const meshes = [], done = new Map();
   root.traverse(o => {
@@ -53,7 +51,6 @@ export function setupModel(root, shading = {}) {
   };
 }
 
-// Matriks dunia -> ruang geometri untuk vertex yang ikut `bone` (kebalikan skinning).
 export function geomMatrix(mesh, bone, out = new THREE.Matrix4()) {
   const sk = mesh.skeleton;
   return out.copy(mesh.matrixWorld).multiply(mesh.bindMatrixInverse).multiply(bone.matrixWorld)
