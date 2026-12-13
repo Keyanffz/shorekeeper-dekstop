@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "dev": "node tools/dev-server.mjs",
+    "build:windows": "node tools/build-windows.mjs",
+    "cek:windows": "node --test --test-isolation=none windows/tests/*.test.mjs",
     "cek": "node tools/cek-rig.mjs",
     "cek:ukuran": "node tools/check-size.mjs"
   },

@@ -13,7 +13,7 @@ export function voice(name) {
 
 function play(buf) {
   const d = buf.getChannelData(0);
-  if (!sound.post) {
+  if (!sound.post || window.desktop) {
     browserCtx ??= new AudioContext();
     const s = browserCtx.createBufferSource();
     s.buffer = buf;

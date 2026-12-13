@@ -3,8 +3,8 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
-const SOURCES = ['src', 'web', 'tools'];
-const EXTENSIONS = /\.(rs|js|mjs|py)$/;
+const SOURCES = ['src', 'web', 'tools', 'windows'];
+const EXTENSIONS = /\.(rs|js|mjs|cjs|py|css|html|nsi)$/;
 const SKIP = new Set(['node_modules', 'target', 'build', 'model-resmi', 'suara', '.blender']);
 const LIMITS = { review: 300, max: 500, main: 100 };
 

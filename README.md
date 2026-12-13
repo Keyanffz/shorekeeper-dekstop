@@ -1,14 +1,44 @@
 # Shorekeeper Pet
 
-Desktop pet 3D Shorekeeper (Wuthering Waves) untuk Hyprland. Pet berdiri di atas semua jendela, bisa dicolek, dicubit, dielus, diseret, dan bereaksi terhadap ketikan, game, dokumen, musik, baterai, serta notifikasi. Hanya untuk dipakai sendiri: model dan suara milik Kuro Games tidak ikut repo.
+Desktop pet 3D Shorekeeper (Wuthering Waves) untuk Windows x64 dan Linux dengan Hyprland. Pet bisa dicolek, dicubit, dielus, dan diseret. Model dan suara hanya untuk pemakaian pribadi. Repo dan installer tidak menyertakan aset Kuro Games.
 
-## Kebutuhan
+## Windows
+
+1. Jalankan `Shorekeeper-Pet-Setup-x64.exe` dan pilih folder kosong untuk aplikasi. Kalau belum punya file tersebut, ikuti [cara membuat installer Windows](#membuat-installer-windows). Installer memasang pintasan di desktop dan menu Start. Aplikasi sudah menyertakan runtime Electron dan Three.js.
+2. Saat aplikasi pertama kali terbuka, klik **Pilih folder proyek**. Pilih folder induk yang berisi `build/shorekeeper.glb`, `build/shading/` dan, bila ada, `suara/`. Kalau pindah dari Linux, cukup salin folder `build` dan `suara` ke satu folder pribadi di Windows. Jangan pilih folder instalasi sebagai sumber.
+3. Periksa pratinjau, lalu klik **Tampilkan pet**. Tutup jendela koleksi untuk membiarkan pet berjalan. Klik kanan pet dan pilih **Kelola aset** untuk kembali. Membuka pintasan lagi juga membuka koleksi. Pilih **Keluar** untuk menutup keduanya.
+
+### Koleksi aset
+
+Gunakan **Impor folder proyek** untuk menambah aset dari proyek lain, atau tambahkan satu jenis aset lewat tabnya. Impor menyalin file ke `%APPDATA%\Shorekeeper Pet\collection`. Impor ulang melewati isi yang sama dengan pemicu yang sama. **Ganti file** atau **Ganti paket** memperbarui salinan. **Hapus** meminta konfirmasi dan hanya menghapus salinan di koleksi. Uninstaller mempertahankan koleksi dan pengaturan.
+
+- **Model** menerima GLB 2 dengan tekstur tertanam. Seret model untuk memutar pratinjau dan gulir untuk zoom. Pet perlu tulang, material tudung, dan susunan mesh yang cocok dengan Shorekeeper. Model lain hanya untuk pratinjau. PMX perlu dikonversi terlebih dahulu.
+- **Shading** memakai satu folder berisi `shading.json` dan tekstur PNG atau WebP yang dirujuk. Pilih paket untuk melihat hasilnya pada model aktif. Nonaktifkan paket untuk memakai warna dasar model.
+- **Suara** menerima OGG, WAV, FLAC dan MP3. Saat mengimpor proyek, nama seperti `pipi-2.ogg` menentukan pemicu sesuai `suara/BACA.txt`. Untuk nama lain, gunakan **Tambah klip suara** dan pilih pemicu. **Ubah klip** mengganti nama dan pemicu. Pet memilih acak bila satu pemicu punya beberapa klip aktif.
+
+Windows memakai area kerja monitor sebagai lantai. Seret badan untuk memindahkan pet dan gulir untuk mengubah ukuran. Klik kanan untuk mengatur suara dan gerak otomatis. Fitur berdiri di atas jendela lain, reaksi aktivitas aplikasi, ketikan, musik, dan notifikasi sistem masih khusus Linux. Aplikasi tidak menambahkan autostart.
+
+### Membuat installer Windows
+
+Jalankan dari root proyek dengan Node.js 24 atau lebih baru, npm, curl, NSIS 3 (`makensis`), serta `unzip` di Linux atau `tar.exe` di Windows. Atur variabel `MAKENSIS` ke lokasi compiler bila tidak ada di PATH. NSIS portabel juga bisa memakai `NSISDIR` untuk direktori berisi Include, Stubs, dan Plugins.
+
+```sh
+npm ci
+npm run cek:windows
+npm run build:windows
+```
+
+Skrip mengunduh Electron Windows x64 ke `target/windows/`, memeriksa SHA-256, lalu mengemas kode dari `windows/`, `web/` dan modul Three.js yang dipakai. Installer lokal belum ditandatangani. Pengujian Node memeriksa kode tanpa membuka UI. Pemasangan, transparansi jendela, klik tembus, pemutaran audio, serta pencopotan tetap perlu dicoba di Windows.
+
+## Linux dengan Hyprland
+
+### Kebutuhan
 
 - Arch Linux + Hyprland (IPC `$XDG_RUNTIME_DIR/hypr/<signature>/.socket.sock`).
 - Paket sistem: `gtk3`, `webkit2gtk-4.1`, `gtk-layer-shell`, `alsa-lib` (lewat `pipewire-alsa`), `rust`, `nodejs`, `npm`.
 - Aset lokal (tidak di git): `build/shorekeeper.glb`, `build/shading/`, dan klip opsional di `suara/` (lihat `suara/BACA.txt`). Klip harus Vorbis (`.ogg`), FLAC, MP3, atau WAV PCM; Opus dan WAV ADPCM tidak didukung rodio dan dilewati dengan pesan di stderr.
 
-## Build dan jalankan
+### Build dan jalankan
 
 ```bash
 npm install
@@ -29,6 +59,7 @@ Mencoba halaman di browser tanpa Rust: `npm run dev`, buka `http://127.0.0.1:800
 
 ```
 src/        backend Rust (lihat tabel modul di AGENTS.md)
+windows/    aplikasi Windows, koleksi aset, UI, installer NSIS, dan tes Node
 web/        halaman three.js: core, rendering, model, animation, physics, interaction, effects, audio
 tools/      cek-rig.mjs, render-pose.mjs, check-size.mjs, dev-server.mjs
 tools/blender/  convert_pmx.py, render_obj.py (butuh Blender, opsional)
@@ -59,6 +90,7 @@ cargo test
 cargo build --release
 PATH=/usr/bin:$PATH npm run cek
 PATH=/usr/bin:$PATH npm run cek:ukuran
+PATH=/usr/bin:$PATH npm run cek:windows
 ```
 
 ## Troubleshooting

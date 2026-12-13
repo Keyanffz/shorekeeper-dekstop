@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shorekeeper Pet</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": {
+  "three": "../node_modules/three/build/three.module.js",
+  "three/addons/": "../node_modules/three/examples/jsm/"
+} }
+</script>
+<script type="module" src="manager.js"></script>
+</head>
+<body>
+<header>
+  <h1>Shorekeeper <span>Pet</span></h1>
+  <div class="actions">
+    <button id="show" class="primary" disabled>Tampilkan pet</button>
+    <button id="quit">Keluar</button>
+  </div>
+</header>
+<div id="status" role="status" hidden></div>
+<main>
+  <section class="library" aria-labelledby="title">
+    <h2 id="title">Koleksi aset</h2>
+    <button id="project">
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 18V5h7l2 2h9v12H3z M12 16v-6m-3 3 3-3 3 3"/></svg>
+      Impor folder proyek
+    </button>
+    <nav aria-label="Jenis aset">
+      <button data-kind="model" aria-pressed="true">Model</button>
+      <button data-kind="shading" aria-pressed="false">Shading</button>
+      <button data-kind="voice" aria-pressed="false">Suara</button>
+    </nav>
+    <div id="list" role="group" aria-label="Pilih aset"></div>
+    <button id="add" class="primary">Tambah model</button>
+  </section>
+  <section id="inspector" aria-label="Pratinjau aset">
+    <div id="surface">
+      <div id="welcome" hidden>
+        <svg aria-hidden="true" viewBox="0 0 98 80">
+          <path d="M49 44Q43 17 7 12Q11 44 37 47Q17 46 20 66Q43 64 49 44Z M49 44Q55 17 91 12Q87 44 61 47Q81 46 78 66Q55 64 49 44Z"/>
+          <path d="M49 44Q27 39 7 12 M49 44Q71 39 91 12 M49 26L45 15L49 4L53 15Z M49 54L46 63L49 75L52 63Z"/>
+        </svg>
+        <h2 id="welcome-title">Mulai dari folder proyek</h2>
+        <p id="hint"></p>
+        <button class="primary" id="browse">Pilih folder proyek</button>
+      </div>
+      <div id="preview"></div>
+    </div>
+    <footer id="details" hidden>
+      <div class="summary">
+        <div><h2 id="name"></h2><p id="description"></p></div>
+        <button id="use" class="primary">Aktifkan</button>
+      </div>
+      <div class="actions">
+        <button id="edit">Ubah nama</button>
+        <button id="replace">Ganti file</button>
+        <button id="remove" class="danger">Hapus</button>
+      </div>
+    </footer>
+  </section>
+</main>
+<dialog id="editor" aria-labelledby="dialog-title">
+  <form id="form">
+    <h2 id="dialog-title">Ubah aset</h2>
+    <label id="name-field">Nama aset<input id="new-name" required maxlength="120" autocomplete="off"></label>
+    <label id="trigger-field">Putar saat<select id="trigger"></select></label>
+    <div class="actions">
+      <button id="cancel" type="button">Batal</button>
+      <button class="primary" id="submit">Simpan</button>
+    </div>
+  </form>
+</dialog>
+</body>
+</html>

@@ -94,6 +94,7 @@ const api = {
 
 export function installBridge() {
   window.pet = api;
+  window.desktop?.onCall((method, ...args) => api[method](...args));
   post({ type: 'gait', mps: WALK_MPS, viewH: VIEW_H });
   console.log('pet: siap,', rendererName());
 }
