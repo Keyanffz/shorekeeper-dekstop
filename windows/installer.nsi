@@ -54,7 +54,7 @@ FunctionEnd
 Section "Shorekeeper Pet"
   Call checkDirectory
   SetOutPath "$INSTDIR"
-  File /r "${WORKDIR}/app/*"
+  File /r "${APPFILES}"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
   CreateShortcut "$SMPROGRAMS\${APP}.lnk" "$INSTDIR\${APP}.exe"
   CreateShortcut "$DESKTOP\${APP}.lnk" "$INSTDIR\${APP}.exe"
@@ -74,7 +74,7 @@ Section "Uninstall"
   Delete "$DESKTOP\${APP}.lnk"
   DeleteRegKey HKCU "${REGKEY}"
   files:
-  !include "${WORKDIR}/remove.nsh"
+  !include "${REMOVAL}"
   Delete "$INSTDIR\Uninstall.exe"
   RMDir "$INSTDIR"
 SectionEnd

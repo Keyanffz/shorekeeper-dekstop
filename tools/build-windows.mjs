@@ -81,10 +81,12 @@ try {
   await mkdir(stage);
   await electron(stage);
   await copySources(join(stage, 'resources', 'app'));
-  await removalList(stage, join(work, 'remove.nsh'));
+  const removal = join(work, 'remove.nsh');
+  await removalList(stage, removal);
   const compiler = nsisCompiler();
   const flag = process.platform === 'win32' ? '/' : '-';
-  execFileSync(compiler, [flag + 'V3', flag + 'DWORKDIR=' + work, flag + 'DOUTPUT=' + installer,
+  execFileSync(compiler, [flag + 'V3', flag + 'DAPPFILES=' + join(stage, '*'),
+    flag + 'DREMOVAL=' + removal, flag + 'DOUTPUT=' + installer,
     join(root, 'windows', 'installer.nsi')], { stdio: 'inherit' });
   console.log(installer);
 } finally {
