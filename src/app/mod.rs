@@ -142,7 +142,6 @@ fn connect(pet: &Shared) -> std::io::Result<()> {
         p.place(false);
         p.window.window.show_all();
     }
-    repeat(Duration::from_millis(50), with(Pet::on_cursor_timer));
     repeat(Duration::from_millis(100), with(Pet::idle_tick));
     let desktop = channel::channel(on_shared(pet, Pet::on_desktop))?;
     desktop::spawn_poller(pet.borrow().hypr.clone(), desktop)?;

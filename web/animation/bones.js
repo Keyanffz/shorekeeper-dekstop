@@ -21,6 +21,19 @@ function forearmTwist(bone, s) {
   return a => { for (const p of parts) p.b.quaternion.copy(q.setFromAxisAngle(axis, a * p.f)).multiply(p.rest); };
 }
 
+function fingerRig(bone, side) {
+  const joints = [];
+  for (const [i, finger] of ['人指', '中指', '薬指', '小指'].entries()) {
+    for (const [j, joint] of ['１', '２', '３'].entries()) {
+      const part = bone(finger + joint + '.' + side);
+      if (part) joints.push({ turn: turner(part), weight: (0.8 + 0.13 * i) * [0.6, 1, 0.45][j] });
+    }
+  }
+  return curl => {
+    for (const { turn, weight } of joints) turn(0, 0, weight * curl);
+  };
+}
+
 export function bodyRig(root, bone) {
   const t = n => turner(bone(n));
   const pair = n => [t(`${n}.L`), t(`${n}.R`)];
@@ -32,7 +45,9 @@ export function bodyRig(root, bone) {
   const ankleRest = ankleBones[0].getWorldPosition(new THREE.Vector3());
   return {
     root, neck: t('首'), head: t('頭'), spine: t('上半身'), eyes: pair('目'),
-    arm: pair('腕'), elbow: pair('ひじ'), twist: ['L', 'R'].map(s => forearmTwist(bone, s)), thigh: pair('足D'), knee: pair('ひざD'), ankle: pair('足首D'), skirt,
+    arm: pair('腕'), elbow: pair('ひじ'), wrist: pair('手首'),
+    fingers: ['L', 'R'].map(s => fingerRig(bone, s)),
+    twist: ['L', 'R'].map(s => forearmTwist(bone, s)), thigh: pair('足D'), knee: pair('ひざD'), ankle: pair('足首D'), skirt,
     ankleBones, ankleY: ankleRest.y, floorPoint: new THREE.Vector3(), hips: [bone('足D.L'), bone('足D.R')],
   };
 }
@@ -41,7 +56,7 @@ export function applyPose(b, p) {
   b.root.rotation.y = p.rootYaw;
   b.root.position.x = p.rootX;
   b.root.position.z = p.rootZ;
-  b.spine(p.spine[0], p.spine[1]);
+  b.spine(...p.spine);
   b.neck(...p.neck);
   b.head(...p.head);
   for (const e of b.eyes) e(...p.eyes);
@@ -50,6 +65,8 @@ export function applyPose(b, p) {
     b.arm[i](0, p.armPitch[i], p.armRoll[i] * k);
     b.elbow[i](0, p.elbowPitch[i], p.elbowRoll[i] * k);
     b.twist[i](p.twist[i] * k);
+    b.wrist[i](p.wrist[i] * k, 0);
+    b.fingers[i](p.curl[i] * k);
     b.thigh[i](0, p.thigh[i]);
     b.knee[i](0, p.knee[i]);
     b.ankle[i](0, p.ankle[i]);

@@ -3,7 +3,6 @@ import { VIEW_H, canvas, rendererName } from '../rendering/renderer.js';
 import { springShift } from '../physics/springs.js';
 import { WALK_MPS } from '../animation/pose.js';
 import { setSound } from '../effects/particles.js';
-import { setNdc } from '../interaction/ray.js';
 import { sound, sfx, voice } from '../audio/sound.js';
 import { springs } from './character.js';
 import { post } from './native.js';
@@ -14,11 +13,8 @@ import { run, requestSnapshot, logFps } from './loop.js';
 const shift = new THREE.Vector3();
 
 const api = {
-  cursor(x, y, moved) {
-    if (pet.asleep) return;
-    setNdc({ clientX: x, clientY: y });
-    if (moved) active();
-    wake();
+  input() {
+    if (!pet.asleep) active();
   },
   pause(p) {
     if (pet.paused === p) return;
@@ -34,6 +30,7 @@ const api = {
   motion(mode, dir) {
     if (mode === 'fall' && pet.asleep) setAsleep(false);
     Object.assign(pet.motion, { mode, dir, pace: 0 });
+    if (mode === 'idle') pet.idleAt = Math.max(pet.idleAt, clock() + 1.5);
     wake();
   },
   land(strength = 1) {
@@ -55,7 +52,10 @@ const api = {
       if (pet.asleep) setAsleep(false);
     }
     if (pet.asleep || pet.motion.mode !== 'idle' || lvl('alert')) return;
-    pet.gesture = { kind, start: clock(), fade: 1, interrupted: false };
+    if (pet.gesture?.idle) {
+      pet.gesture.interrupted = true;
+      pet.gesture.next = kind;
+    } else pet.gesture = { kind, start: clock(), fade: 1 };
     wake();
   },
   sound: setSound,
@@ -63,7 +63,6 @@ const api = {
     pet.stay = on;
     if (on) {
       delete until.tap;
-      delete until.look;
       pet.breathAt = -10;
     }
     wake();

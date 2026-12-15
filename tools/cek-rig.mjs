@@ -4,7 +4,8 @@ import { loadGlb } from './glb-node.mjs';
 import { setupModel, geomMatrix } from '../web/model/model.js';
 import { region, MORPH, FACE, HAIR } from '../web/model/parts.js';
 import { turner, applyPose, plantFeet } from '../web/animation/bones.js';
-import { armPose, fullPose, WALK_MPS, SIT, landingBend } from '../web/animation/pose.js';
+import { armPose, fullPose, GAIT, WALK_MPS, SIT, landingBend } from '../web/animation/pose.js';
+import { idlePose, IDLE_SECONDS } from '../web/animation/fidgets.js';
 import { activityPose } from '../web/animation/gestures.js';
 import { springRig, springReset, springStep, springShift } from '../web/physics/springs.js';
 
@@ -92,7 +93,46 @@ console.log('kaki tumpu (m)', ground.join(' '));
 assert.ok(ground.every(y => Math.abs(y - rig.body.ankleY) < 0.002), 'kaki tumpu menapak tanah');
 assert.ok(WALK_MPS > 0.4 && WALK_MPS < 0.6, `kecepatan jalan ${WALK_MPS}`);
 
+const range = values => Math.max(...values) - Math.min(...values);
+let maxSlip = 0;
+for (const direction of [-1, 1]) {
+  for (const walk of [0.5, 1]) {
+    for (const [side, other, start] of [['L', 'R', 0.5], ['R', 'L', 1.5]]) {
+      const support = [], elbows = [], wrists = [], heights = [];
+      for (let i = 0; i <= 60; i++) {
+        const phase = Math.PI * (start + i / 60);
+        const pose = fullPose({ armDown: 0.6, phase, walk, faceYaw: direction * GAIT.yaw });
+        applyPose(rig.body, pose);
+        plantFeet(rig.body, 1);
+        const foot = W('足首D' + side);
+        assert.ok(Math.abs(foot.y - rig.body.ankleY) < 0.002, 'kaki tumpu tidak terangkat');
+        support.push(foot.x + direction * WALK_MPS * walk * GAIT.period * i / 120);
+        heights.push(ankle(other) - rig.body.ankleY);
+        elbows.push(pose.elbowPitch[0]);
+        wrists.push(pose.wrist[0]);
+      }
+      maxSlip = Math.max(maxSlip, range(support));
+      assert.ok(range(heights) > 0.04 * walk && range(heights) < 0.075 * walk, 'kaki mengayun rendah');
+      assert.ok(range(elbows) > 0.15 * walk && range(wrists) > 0.08 * walk, 'siku dan pergelangan ikut bergerak');
+    }
+  }
+}
+assert.ok(maxSlip < 0.001, 'kaki tumpu bergeser saat jalan stabil');
+console.log('geser maksimum kaki tumpu (mm)', (1000 * maxSlip).toFixed(2));
+
 const neutral = fullPose({ armDown: 0.6 });
+const fingerAngle = side => W('中指２' + side).sub(W('中指１' + side))
+  .angleTo(W('中指３先' + side).sub(W('中指３' + side)));
+applyPose(rig.body, neutral);
+const relaxed = ['L', 'R'].map(fingerAngle);
+applyPose(rig.body, fullPose({ armDown: 0.6, wave: [1, 1] }));
+for (const [i, side] of ['L', 'R'].entries()) {
+  assert.ok(relaxed[i] > fingerAngle(side) + 0.2 && relaxed[i] < 0.85, 'jari santai membuka saat melambai');
+}
+const later = fullPose({ armDown: 0.6, t: 20, phase: 3 });
+const still = Object.values(neutral).flat();
+assert.ok(Object.values(later).flat().every((v, i) => v === still[i]), 'pose diam tidak berubah mengikuti waktu');
+
 for (const kind of ['typing', 'game', 'reading']) {
   for (const age of [0, 0.9, 4]) {
     const pose = fullPose({ armDown: 0.6 });
@@ -119,6 +159,40 @@ const frameCount = Math.round(SIT.seconds * 30);
 const camera = new THREE.PerspectiveCamera(20, 0.68, 0.1, 20);
 camera.position.set(0, 0.88, 0.88 / Math.tan(Math.PI / 18));
 camera.updateMatrixWorld();
+for (const [kind, duration] of Object.entries(IDLE_SECONDS)) {
+  for (const [side, sign] of [['L', 1], ['R', -1]]) {
+    const contact = [];
+    for (let frame = 0; frame <= Math.ceil(duration * 30); frame++) {
+      const age = frame / 30;
+      for (const amount of [1, 0.75, 0.5, 0.25, 0]) {
+        const pose = fullPose({ armDown: 0.6 });
+        idlePose(pose, kind, age, sign, amount);
+        if (age === 0 || age >= duration || !amount) assert.deepEqual(pose, neutral);
+        assert.deepEqual(pose.thigh, neutral.thigh);
+        assert.deepEqual(pose.knee, neutral.knee);
+        applyPose(rig.body, pose);
+        for (const hand of ['L', 'R']) {
+          const tip = W('中指３先' + hand);
+          if (hand === side && amount === 1 && age > 1.1 && age < 2.4) {
+            if (kind === 'scratch') {
+              const offset = tip.clone().sub(W('頭'));
+              assert.ok(offset.x * sign > 0.05 && offset.x * sign < 0.13 && offset.y > 0.11 && offset.y < 0.18);
+              contact.push(offset.z);
+            }
+            if (kind === 'palm') assert.ok(tip.z > 0.22 && pose.eyes[0] * sign > 0.12);
+            if (kind === 'glance') assert.ok(pose.head[0] * sign > 0.2);
+            if (kind === 'stretch' && age > 1.6) assert.ok(tip.y > 1.6);
+          }
+          tip.project(camera);
+          assert.ok(Math.abs(tip.x) < 1 && Math.abs(tip.y) < 1, kind + ' tetap di layar');
+        }
+      }
+    }
+    if (kind === 'scratch') assert.ok(range(contact) > 0.012, 'jari menggaruk di dekat kepala');
+  }
+}
+console.log('gestur santai kiri, kanan, dan transisi OK');
+
 let prevRoot = 0, prevHeight = 0, prevDelta = 0, rootStep = 0, heightStep = 0;
 for (let frame = 0; frame <= 2 * frameCount; frame++) {
   const sit = 1 - Math.abs(1 - frame / frameCount);

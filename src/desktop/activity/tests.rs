@@ -139,3 +139,17 @@ fn reads_low_word_of_capability_bitmap() {
     let word = read_hex_word(&caps).expect("terbaca");
     assert!(KEYBOARD_KEYS.iter().all(|k| word & (1 << k) != 0));
 }
+
+#[test]
+fn input_is_independent_of_typing_gestures() {
+    let mut activity = Activity::default();
+    for (count, paused, expected) in [
+        (10, false, false),
+        (11, false, true),
+        (11, false, false),
+        (14, true, false),
+    ] {
+        assert_eq!(activity.cue(None, kbd(count), 0.0, paused), None);
+        assert_eq!(activity.had_input(), expected);
+    }
+}

@@ -91,10 +91,11 @@ function onDown(e) {
 }
 
 function onMove(e) {
-  setNdc(e);
-  wake();
+  if (!native) active();
   const press = pet.press;
   if (!press) return;
+  setNdc(e);
+  wake();
   if (!press.moved && Math.hypot(e.clientX - press.sx, e.clientY - press.sy) > DRAG_PX) press.moved = true;
   if (press.kind === 'head') {
     if (press.moved) hold('pat', 0.6);

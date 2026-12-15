@@ -53,7 +53,7 @@ pub fn parse(json: &str) -> Result<Message, serde_json::Error> {
 
 #[derive(Debug, Clone, PartialEq)]
 pub enum Call {
-    Cursor { x: f64, y: f64, moved: bool },
+    Input,
     Pause(bool),
     Motion(Mode, i8),
     Land(f64),
@@ -73,7 +73,7 @@ pub enum Call {
 impl Call {
     pub fn script(&self) -> String {
         match self {
-            Call::Cursor { x, y, moved } => format!("window.pet?.cursor({x}, {y}, {moved})"),
+            Call::Input => "window.pet?.input()".into(),
             Call::Pause(on) => format!("window.pet?.pause({on})"),
             Call::Motion(mode, dir) => format!("window.pet?.motion(\"{}\", {dir})", mode.as_str()),
             Call::Land(strength) => format!("window.pet?.land({strength:.3})"),
@@ -179,15 +179,7 @@ mod tests {
             .script(),
             "window.pet?.sound(false, false)"
         );
-        assert_eq!(
-            Call::Cursor {
-                x: 10.5,
-                y: -3.0,
-                moved: true
-            }
-            .script(),
-            "window.pet?.cursor(10.5, -3, true)"
-        );
+        assert_eq!(Call::Input.script(), "window.pet?.input()");
     }
 
     #[test]
@@ -200,11 +192,7 @@ mod tests {
     fn every_call_has_a_method_in_the_page() {
         let page = include_str!("../../web/core/bridge.js");
         let calls = [
-            Call::Cursor {
-                x: 0.0,
-                y: 0.0,
-                moved: false,
-            },
+            Call::Input,
             Call::Pause(true),
             Call::Motion(Mode::Idle, 0),
             Call::Land(1.0),

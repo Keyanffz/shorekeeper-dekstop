@@ -3,7 +3,6 @@ use crate::desktop::Snapshot;
 use crate::desktop::hyprland;
 use crate::movement::Mode;
 use crate::web::Call;
-use crate::window::position::{round, window_top};
 
 impl Pet {
     pub(crate) fn on_desktop(&mut self, mut s: Snapshot) {
@@ -15,7 +14,7 @@ impl Pet {
             self.battery_low = s.battery_low;
             self.js(Call::Battery(s.battery_low));
         }
-        if self.ready && self.snapshot.is_none() && !self.motion.stay {
+        if self.ready && self.snapshot.is_none() {
             let now = self.started.elapsed().as_secs_f64();
             let counters = if paused {
                 Default::default()
@@ -23,8 +22,12 @@ impl Pet {
                 std::mem::take(&mut s.keyboard)
             };
             let cue = self.activity.cue(s.focused_client(), counters, now, paused);
-            if let Some(cue) = cue.filter(|_| self.drag.is_none() && self.motion.mode != Mode::Fall)
-            {
+            if !paused && (s.pointer_moved || self.activity.had_input()) {
+                self.js(Call::Input);
+            }
+            if let Some(cue) = cue.filter(|_| {
+                !self.motion.stay && self.drag.is_none() && self.motion.mode != Mode::Fall
+            }) {
                 let out = self.motion.hold_for_cue(&mut self.rng);
                 self.apply(out);
                 self.js(Call::Activity(cue));
@@ -37,30 +40,6 @@ impl Pet {
         if self.paused != Some(paused) {
             self.paused = Some(paused);
             eprintln!("pet: {}", if paused { "jeda" } else { "aktif" });
-        }
-    }
-
-    pub(crate) fn on_cursor_timer(&mut self) {
-        if self.paused != Some(false) {
-            return;
-        }
-        let Ok((cx, cy)) = self.hypr.cursor() else {
-            return;
-        };
-        let top = window_top(self.pos.y, self.pos.h, self.motion.seat_offset);
-        let rel = (
-            cx - f64::from(self.monitor.x + round(self.pos.x)),
-            cy - f64::from(self.monitor.y + top),
-        );
-        let moved = self.cursor_abs != Some((cx, cy));
-        if self.cursor_rel != Some(rel) || moved {
-            self.cursor_rel = Some(rel);
-            self.cursor_abs = Some((cx, cy));
-            self.js(Call::Cursor {
-                x: rel.0,
-                y: rel.1,
-                moved,
-            });
         }
     }
 

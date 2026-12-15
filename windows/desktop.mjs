@@ -1,4 +1,4 @@
-import { BrowserWindow, Menu, screen } from 'electron';
+import { BrowserWindow, Menu, powerMonitor, screen } from 'electron';
 import { Motion, hit } from './motion.mjs';
 
 export class Desktop {
@@ -101,8 +101,10 @@ export class Desktop {
 
   step() {
     const m = this.motion, cursor = screen.getCursorScreenPoint(), now = performance.now();
-    const moved = cursor.x !== this.cursor?.x || cursor.y !== this.cursor?.y;
-    this.cursor = cursor;
+    if (!this.inputAt || now >= this.inputAt) {
+      this.inputAt = now + 500;
+      if (powerMonitor.getSystemIdleTime() === 0) this.send('input');
+    }
     if (m.drag) {
       const area = screen.getDisplayNearestPoint(cursor).workArea;
       if (area.x !== m.area.x || area.y !== m.area.y) m.resize(area, this.state.h);
@@ -124,7 +126,6 @@ export class Desktop {
       this.send('moved', dx, dy, m.mode === 'walk' ? m.velocity / (m.speed * b.height) : 0);
     }
     const x = cursor.x - b.x, y = cursor.y - b.y;
-    if (moved || changed) this.send('cursor', x, y, moved);
     const ignore = !m.drag && !this.pressed && !hit(this.mask, x, y);
     if (ignore !== this.ignoring) {
       this.ignoring = ignore;

@@ -139,6 +139,7 @@ fn is_game(class: &str) -> bool {
 
 pub struct Activity {
     previous: Counters,
+    had_input: bool,
     last_input: f64,
     app: Option<String>,
     since: f64,
@@ -150,6 +151,7 @@ impl Default for Activity {
     fn default() -> Self {
         Self {
             previous: Counters::new(),
+            had_input: false,
             last_input: f64::NEG_INFINITY,
             app: None,
             since: 0.0,
@@ -160,6 +162,10 @@ impl Default for Activity {
 }
 
 impl Activity {
+    pub fn had_input(&self) -> bool {
+        self.had_input
+    }
+
     pub fn cue(
         &mut self,
         client: Option<&Client>,
@@ -172,6 +178,7 @@ impl Activity {
             .iter()
             .map(|(p, n)| n.saturating_sub(*self.previous.get(p).unwrap_or(n)))
             .sum();
+        self.had_input = !paused && delta > 0;
         self.previous = counters;
         if paused {
             self.hidden_game |=

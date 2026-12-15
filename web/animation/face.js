@@ -28,7 +28,8 @@ function targets() {
   const talk = lvl('talk') * 0.8 * Math.max(0, Math.sin(time.now * 38)), round = Math.floor(time.now * 6) % 3 === 0;
   return {
     [MORPH.smileEyes]: smile, [MORPH.smileBrow]: Math.max(smile * 0.8, pat * 0.6),
-    [MORPH.smileMouth]: Math.max(smile * 0.7, pat * 0.5, body.grooveAmt * 0.4), [MORPH.calm]: pat,
+    [MORPH.smileMouth]: Math.max(smile * 0.7, pat * 0.5, body.grooveAmt * 0.4, body.calm * 0.38),
+    [MORPH.calm]: Math.max(pat, body.calm),
     [MORPH.blush]: Math.max(lvl('blush'), pat * 0.7),
     [MORPH.worry]: Math.max(wince * 0.5, lifted * 0.5, sleepy * 0.3),
     [MORPH.winceL]: lvl('winceL') * 0.85, [MORPH.winceR]: lvl('winceR') * 0.85,

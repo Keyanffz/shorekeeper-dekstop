@@ -22,6 +22,7 @@ pub struct Snapshot {
     pub focused: Monitor,
     pub clients: Vec<Client>,
     pub keyboard: Counters,
+    pub pointer_moved: bool,
     pub battery_low: bool,
 }
 
@@ -43,6 +44,7 @@ struct Poller {
     hypr: Hyprland,
     pet_monitor: Option<String>,
     layers_at: Option<Instant>,
+    cursor: Option<(f64, f64)>,
     keyboards: Vec<PathBuf>,
     keyboards_at: Option<Instant>,
     battery_low: bool,
@@ -59,6 +61,7 @@ impl Poller {
             hypr,
             pet_monitor: None,
             layers_at: None,
+            cursor: None,
             keyboards: Vec::new(),
             keyboards_at: None,
             battery_low: false,
@@ -95,7 +98,12 @@ impl Poller {
             .cloned()
             .unwrap_or_else(|| monitor.clone());
         let clients = self.hypr.clients().ok()?;
+        let pointer_moved = self
+            .hypr
+            .cursor()
+            .is_ok_and(|pos| self.cursor.replace(pos).is_some_and(|old| pos != old));
         Some(Snapshot {
+            pointer_moved,
             monitor,
             focused,
             clients,
