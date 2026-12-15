@@ -5,7 +5,7 @@ import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { handler, resolvePath } from '../protocol.mjs';
 
-const root = fileURLToPath(new URL('../..', import.meta.url));
+const root = process.env.PET_TEST_APP ?? fileURLToPath(new URL('../..', import.meta.url));
 const net = { fetch: async url => new Response(await readFile(fileURLToPath(url))) };
 const load = handler(root, {}, net);
 

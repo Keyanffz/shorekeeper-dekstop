@@ -1,0 +1,71 @@
+name: Installer Windows
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run cek:windows
+      - name: Buat installer x64
+        run: |
+          $compiler = "${env:ProgramFiles(x86)}\NSIS\makensis.exe"
+          if (!(Test-Path $compiler)) {
+            choco install nsis --yes --no-progress
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+          $env:MAKENSIS = $compiler
+          npm run build:windows
+      - name: Uji pemasangan, isi paket, dan pencopotan
+        run: |
+          $setup = Resolve-Path 'target/windows/Shorekeeper-Pet-Setup-x64.exe'
+          $dir = "$env:LOCALAPPDATA\Programs\Shorekeeper Pet"
+          $install = Start-Process -FilePath $setup.Path -ArgumentList '/S' -Wait -PassThru
+          if ($install.ExitCode) { exit $install.ExitCode }
+          $env:PET_TEST_APP = "$dir\resources\app"
+          foreach ($file in 'Shorekeeper Pet.exe', 'resources\app\windows\main.mjs', 'resources\app\windows\preload.cjs') {
+            if (!(Test-Path "$dir\$file")) { throw "File tidak ditemukan: $file" }
+          }
+          npm run cek:windows
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $remove = Start-Process -FilePath "$dir\Uninstall.exe" -ArgumentList '/S' -Wait -PassThru
+          if ($remove.ExitCode -or (Test-Path "$dir\Shorekeeper Pet.exe")) { throw 'Gagal mencopot aplikasi' }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Shorekeeper-Pet-Windows-x64
+          path: target/windows/Shorekeeper-Pet-Setup-x64.exe
+          if-no-files-found: error
+          compression-level: 0
+
+  release:
+    needs: installer
+    if: startsWith(github.ref, 'refs/tags/v') && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Shorekeeper-Pet-Windows-x64
+      - name: Terbitkan installer dari tag versi
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" Shorekeeper-Pet-Setup-x64.exe \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "Shorekeeper Pet $GITHUB_REF_NAME" \
+            --notes "Windows x64. Unduh file .exe di Assets. Model dan suara pribadi perlu diimpor terpisah."

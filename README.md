@@ -4,9 +4,26 @@ Desktop pet 3D Shorekeeper (Wuthering Waves) untuk Windows x64 dan Linux dengan 
 
 ## Windows
 
-1. Jalankan `Shorekeeper-Pet-Setup-x64.exe` dan pilih folder kosong untuk aplikasi. Kalau belum punya file tersebut, ikuti [cara membuat installer Windows](#membuat-installer-windows). Installer memasang pintasan di desktop dan menu Start. Aplikasi sudah menyertakan runtime Electron dan Three.js.
-2. Saat aplikasi pertama kali terbuka, klik **Pilih folder proyek**. Pilih folder induk yang berisi `build/shorekeeper.glb`, `build/shading/` dan, bila ada, `suara/`. Kalau pindah dari Linux, cukup salin folder `build` dan `suara` ke satu folder pribadi di Windows. Jangan pilih folder instalasi sebagai sumber.
+[Unduh installer Windows x64](https://github.com/Keyanffz/shorekeeper-dekstop/releases/latest/download/Shorekeeper-Pet-Setup-x64.exe) atau pilih `Shorekeeper-Pet-Setup-x64.exe` di [Releases → Assets](https://github.com/Keyanffz/shorekeeper-dekstop/releases). **Code → Download ZIP** dan **Source code** hanya berisi kode sumber.
+
+1. Jalankan `Shorekeeper-Pet-Setup-x64.exe`. Biarkan lokasi bawaan atau pilih folder kosong. Installer memasang pintasan di desktop dan menu Start. Electron dan Three.js sudah termasuk.
+2. Saat aplikasi pertama kali terbuka, klik **Pilih folder proyek**. Folder hasil Download ZIP tidak berisi model. Pilih folder pribadi yang berisi `build/shorekeeper.glb`, `build/shading/` dan, bila ada, `suara/`. Kalau pindah dari Linux, cukup salin folder `build` dan `suara` ke satu folder pribadi di Windows. Jangan pilih folder instalasi sebagai sumber.
 3. Periksa pratinjau, lalu klik **Tampilkan pet**. Tutup jendela koleksi untuk membiarkan pet berjalan. Klik kanan pet dan pilih **Kelola aset** untuk kembali. Membuka pintasan lagi juga membuka koleksi. Pilih **Keluar** untuk menutup keduanya.
+
+### Instal lewat PowerShell
+
+Kalau ingin memasang lewat PowerShell, jalankan seluruh blok sekaligus. Jika unduhan gagal, skrip berhenti sebelum membuka installer.
+
+```powershell
+try {
+    $url = "https://github.com/Keyanffz/shorekeeper-dekstop/releases/latest/download/Shorekeeper-Pet-Setup-x64.exe"
+    $file = Join-Path $env:TEMP ("Shorekeeper-" + [guid]::NewGuid() + ".exe")
+    Invoke-WebRequest -Uri $url -OutFile $file -UseBasicParsing -ErrorAction Stop
+    Start-Process -FilePath $file -ErrorAction Stop
+} catch {
+    throw "Gagal mengunduh atau membuka installer. $($_.Exception.Message)"
+}
+```
 
 ### Koleksi aset
 
@@ -20,7 +37,7 @@ Windows memakai area kerja monitor sebagai lantai. Seret badan untuk memindahkan
 
 ### Membuat installer Windows
 
-Jalankan dari root proyek dengan Node.js 24 atau lebih baru, npm, curl, NSIS 3 (`makensis`), serta `unzip` di Linux atau `tar.exe` di Windows. Atur variabel `MAKENSIS` ke lokasi compiler bila tidak ada di PATH. NSIS portabel juga bisa memakai `NSISDIR` untuk direktori berisi Include, Stubs, dan Plugins.
+Jalankan dari root proyek dengan Node.js 24 atau lebih baru, npm, curl, NSIS 3 (`makensis`), serta `unzip` di Linux atau `tar.exe` di Windows. Skrip mencari NSIS di Program Files (x86), Program Files, lalu PATH. Untuk lokasi lain, atur `MAKENSIS` ke jalur lengkap `makensis.exe`. Di PowerShell, gunakan `npm.cmd` bila eksekusi `npm.ps1` diblokir. NSIS portabel juga bisa memakai `NSISDIR` untuk direktori berisi Include, Stubs, dan Plugins.
 
 ```sh
 npm ci
@@ -28,7 +45,9 @@ npm run cek:windows
 npm run build:windows
 ```
 
-Skrip mengunduh Electron Windows x64 ke `target/windows/`, memeriksa SHA-256, lalu mengemas kode dari `windows/`, `web/` dan modul Three.js yang dipakai. Installer lokal belum ditandatangani. Pengujian Node memeriksa kode tanpa membuka UI. Pemasangan, transparansi jendela, klik tembus, pemutaran audio, serta pencopotan tetap perlu dicoba di Windows.
+Skrip mengunduh Electron Windows x64 ke `target/windows/`, memeriksa SHA-256, lalu mengemas kode dari `windows/`, `web/` dan modul Three.js yang dipakai. Hasilnya ada di `target/windows/Shorekeeper-Pet-Setup-x64.exe`. Installer belum ditandatangani. Periksa sumber unduhan sebelum menjalankan.
+
+[GitHub Actions](https://github.com/Keyanffz/shorekeeper-dekstop/actions/workflows/windows.yml) membangun, memasang, menguji isi paket, dan mencopot aplikasi di Windows setiap kali ada push ke `main` atau saat **Run workflow** dipilih. Push tag versi seperti `v2.0.0` juga menerbitkan installer ke GitHub Releases setelah pengujian berhasil. Transparansi jendela, klik tembus, dan audio masih perlu diuji manual.
 
 ## Linux dengan Hyprland
 

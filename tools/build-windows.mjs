@@ -15,11 +15,23 @@ const three = ['LICENSE', 'build/three.core.js', 'build/three.module.js',
   ...['loaders/GLTFLoader', 'effects/OutlineEffect', 'controls/OrbitControls', 'utils/BufferGeometryUtils',
     'utils/SkeletonUtils'].map(file => 'examples/jsm/' + file + '.js')];
 
+function nsisCompiler() {
+  if (process.env.MAKENSIS) return process.env.MAKENSIS;
+  if (process.platform === 'win32') {
+    for (const base of [process.env['ProgramFiles(x86)'], process.env.ProgramFiles]) {
+      if (!base) continue;
+      const path = join(base, 'NSIS', 'makensis.exe');
+      if (existsSync(path)) return path;
+    }
+  }
+  return 'makensis';
+}
+
 async function electron(stage) {
   const zip = join(out, archive);
   if (!existsSync(zip)) {
     const url = `https://github.com/electron/electron/releases/download/v${version}/${archive}`;
-    execFileSync('curl', ['--fail', '--location', '--output', zip + '.partial', url], { stdio: 'inherit' });
+    execFileSync('curl', ['--fail', '--location', '--retry', '3', '--output', zip + '.partial', url], { stdio: 'inherit' });
     await rename(zip + '.partial', zip);
   }
   const hash = createHash('sha256');
@@ -70,7 +82,7 @@ try {
   await electron(stage);
   await copySources(join(stage, 'resources', 'app'));
   await removalList(stage, join(work, 'remove.nsh'));
-  const compiler = process.env.MAKENSIS ?? 'makensis';
+  const compiler = nsisCompiler();
   const flag = process.platform === 'win32' ? '/' : '-';
   execFileSync(compiler, [flag + 'V3', flag + 'DWORKDIR=' + work, flag + 'DOUTPUT=' + installer,
     join(root, 'windows', 'installer.nsi')], { stdio: 'inherit' });
