@@ -113,6 +113,10 @@ Untuk menutup pet, jalankan `./target/release/shorekeeper-pet` lagi dari termina
 
 Simpan folder proyek karena aplikasi membaca `web/`, `node_modules/`, dan aset dari sana. Kalau kamu memindahkan proyek setelah build, jalankan `SHOREKEEPER_ROOT="$PWD" ./target/release/shorekeeper-pet` dari lokasi barunya.
 
+### Klip suara pribadi di Linux
+
+Kamu juga bisa menyimpan klip di `~/.local/share/shorekeeper-pet/voices/` (atau `$XDG_DATA_HOME/shorekeeper-pet/voices/`). Letakkan file seperti `muncul.ogg` dan `pipi-2.ogg` langsung di sana. Untuk setiap interaksi, aplikasi mencari klip di `suara/` proyek terlebih dahulu. Jika tidak ada yang cocok, aplikasi memakai klip pribadi.
+
 ### Memperbarui versi Linux
 
 Tutup pet terlebih dahulu. Dari folder proyek, jalankan perintah berikut, lalu buka pet lagi seperti pada langkah 3.

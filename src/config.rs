@@ -17,7 +17,7 @@ pub struct Paths {
     pub pidfile: PathBuf,
     pub lockfile: PathBuf,
     pub state: PathBuf,
-    pub voices: PathBuf,
+    pub voices: [PathBuf; 2],
     pub hypr_socket: PathBuf,
 }
 
@@ -34,7 +34,10 @@ impl Paths {
             .unwrap_or_else(|| home().join(".local/state"));
         let signature = env::var("HYPRLAND_INSTANCE_SIGNATURE").unwrap_or_default();
         Self {
-            voices: root.join("suara"),
+            voices: [
+                root.join("suara"),
+                gtk::glib::user_data_dir().join(NAMESPACE).join("voices"),
+            ],
             pidfile: runtime.join("shorekeeper-pet.pid"),
             lockfile: runtime.join("shorekeeper-pet.lock"),
             hypr_socket: runtime.join("hypr").join(signature).join(".socket.sock"),
