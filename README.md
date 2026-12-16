@@ -38,17 +38,10 @@ Kalau kamu punya model PMX beserta teksturnya, lihat [Konversi PMX ke GLB](#konv
 
 **Lewat PowerShell**
 
-Buka PowerShell biasa, salin **seluruh blok** berikut sekaligus, lalu tekan Enter. Perintah ini mengunduh dan membuka installer terbaru. Jika unduhan gagal, perintah berhenti.
+Tempel satu baris ini di PowerShell biasa, lalu tekan Enter. Installer terbaru akan terbuka setelah unduhan berhasil.
 
 ```powershell
-try {
-    $url = "https://github.com/Keyanffz/shorekeeper-dekstop/releases/latest/download/Shorekeeper-Pet-Setup-x64.exe"
-    $file = Join-Path $env:TEMP ("Shorekeeper-" + [guid]::NewGuid() + ".exe")
-    Invoke-WebRequest -Uri $url -OutFile $file -UseBasicParsing -ErrorAction Stop
-    Start-Process -FilePath $file -ErrorAction Stop
-} catch {
-    throw "Gagal mengunduh atau membuka installer. $($_.Exception.Message)"
-}
+$f="$env:TEMP\Shorekeeper-$(New-Guid).exe"; iwr 'https://github.com/Keyanffz/shorekeeper-dekstop/releases/latest/download/Shorekeeper-Pet-Setup-x64.exe' -UseBasicParsing -OutFile $f -ErrorAction Stop; Start-Process $f
 ```
 
 Installer belum ditandatangani secara digital. Pastikan sumber unduhan cocok dengan repositori ini sebelum melanjutkan.
