@@ -1,8 +1,9 @@
+import { updateVisitor } from './companion.js';
 import * as THREE from 'three';
 import { scene } from '../rendering/renderer.js';
 import { rig } from '../core/character.js';
 import { clamp } from '../core/math.js';
-import { time, lvl, hold, wake } from '../core/state.js';
+import { time, since, lvl, hold, wake } from '../core/state.js';
 import { sound, sfx, voice } from '../audio/sound.js';
 
 const tmp = new THREE.Vector3();
@@ -81,12 +82,23 @@ export function setSound(on, feedback = true) {
 }
 
 export function updateParticles(dt, values) {
+  updateVisitor(values);
   for (const [mark, k, x] of [[alertMark, 'alert', 0.2], [noteMark, 'note', -0.2]]) {
     const a = lvl(k);
     mark.visible = a > 0;
-    mark.material.opacity = a;
-    rig.bones.head.getWorldPosition(mark.position).add(tmp.set(x, 0.17 + Math.sin(time.now * 20) * 0.01 * a, 0.1));
     values.push(a);
+    if (!mark.visible) continue;
+    const age = Math.max(0, time.now - since[k]);
+    let offset = Math.sin(age * 20) * 0.01 * a;
+    if (k === 'alert') {
+      const rise = THREE.MathUtils.smoothstep(age, 0, 0.15);
+      const settle = THREE.MathUtils.smoothstep(age, 0.15, 0.36);
+      offset = -0.04 + 0.06 * rise - 0.02 * settle;
+      const size = 0.16 * (0.55 + 0.55 * rise - 0.10 * settle);
+      mark.scale.set(size, size, 1);
+    }
+    mark.material.opacity = a;
+    rig.bones.head.getWorldPosition(mark.position).add(tmp.set(x, 0.17 + offset, 0.1));
   }
   for (let i = flies.length - 1; i >= 0; i--) {
     const f = flies[i];

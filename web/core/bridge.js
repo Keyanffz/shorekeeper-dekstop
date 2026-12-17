@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { VIEW_H, canvas, rendererName } from '../rendering/renderer.js';
 import { springShift } from '../physics/springs.js';
+import { perform as playGesture } from '../animation/idle.js';
 import { WALK_MPS } from '../animation/pose.js';
 import { setSound } from '../effects/particles.js';
 import { sound, sfx, voice } from '../audio/sound.js';
@@ -42,11 +43,14 @@ const api = {
   moved(dx, dy, pace = 0) {
     pet.motion.pace = pace;
     const mpp = VIEW_H / innerHeight;
+    if (pet.press?.kind === 'body') {
+      pet.dragSway.v = THREE.MathUtils.clamp(pet.dragSway.v + dx * mpp * 7, -2.8, 2.8);
+    }
     springShift(springs, shift.set(dx * mpp, -dy * mpp, 0));
     wake();
   },
   activity(kind) {
-    if (pet.paused || pet.stay || pet.press) return;
+    if (pet.gesture?.requested || pet.gesture?.request || pet.paused || pet.stay || pet.press || lvl('talk') || ['listening', 'thinking'].includes(pet.voiceState)) return;
     if (kind === 'typing') {
       active();
       if (pet.asleep) setAsleep(false);
@@ -59,16 +63,27 @@ const api = {
     wake();
   },
   sound: setSound,
+  gestures(on) {
+    pet.gestures = on;
+    if (!on && pet.gesture?.idle && !pet.gesture.requested) pet.gesture.interrupted = true;
+    wake();
+  },
+  perform(kind) {
+    playGesture(kind);
+  },
   stay(on) {
     pet.stay = on;
-    if (on) {
-      delete until.tap;
-      pet.breathAt = -10;
-    }
     wake();
   },
   talk(on) {
-    until.talk = on ? clock() + 30 : 0;
+    pet.levels = [];
+    if (on) {
+      pet.beats = null;
+      pet.speechAt = clock();
+      pet.speechSide *= -1;
+      if (pet.gesture && !pet.gesture.requested && pet.gesture.kind !== 'yawn') pet.gesture.interrupted = true;
+    }
+    until.talk = on ? pet.speechAt + 30 : 0;
     wake();
   },
   music(on) {
@@ -81,9 +96,8 @@ const api = {
   },
   notify() {
     if (pet.asleep) setAsleep(false);
-    hold('surprise', 1.2);
+    hold('surprise', 0.76);
     hold('alert', 1.6);
-    pet.off.pitch.v -= 3;
     sfx('alert');
     voice('notif');
     wake();
