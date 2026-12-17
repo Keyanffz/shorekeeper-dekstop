@@ -69,7 +69,7 @@ export function applyPose(b, p) {
     b.fingers[i](p.curl[i] * k);
     b.thigh[i](0, p.thigh[i], p.legRoll[i]);
     b.knee[i](0, p.knee[i]);
-    b.ankle[i](0, p.ankle[i], -p.legRoll[i]);
+    b.ankle[i](p.footYaw[i], p.ankle[i], -p.legRoll[i]);
   }
   for (const s of b.skirt) s.turn(0, s.k * p.thigh[s.side]);
 }
