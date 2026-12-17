@@ -160,7 +160,7 @@ for (const [kind, duration] of Object.entries(IDLE_SECONDS)) {
         const pose = fullPose({ armDown: 0.6 });
         idlePose(pose, kind, age, sign, amount);
         if (age === 0 || age >= duration || !amount) assert.deepEqual(pose, neutral);
-        {
+        if (kind !== 'stretch') {
           assert.deepEqual(pose.thigh, neutral.thigh);
           assert.deepEqual(pose.knee, neutral.knee);
         }

@@ -1,5 +1,6 @@
+import { idlePose, IDLE_SECONDS } from '../web/animation/fidgets.js';
 import assert from 'node:assert/strict';
-import { applyPose } from '../web/animation/bones.js';
+import { applyPose, plantFeet } from '../web/animation/bones.js';
 import { fullPose, noticePose, waveAmount } from '../web/animation/pose.js';
 
 const neutral = () => fullPose({ armDown: 0.6 });
@@ -45,8 +46,49 @@ export function checkReactions(rig, world, camera) {
   assert.ok(look.eyes[1] < 0 && look.head[0] > 0 && look.neck[0] > 0);
   assert.ok(back.eyes[0] < 0 && back.head[0] > 0);
   assert.deepEqual(notice(1.6), neutral());
+  for (const kind of ['stretch']) {
+    const drift = Math.max(...[1, -1].map(sign => checkMovement(rig, world, camera, kind, sign)));
+    console.log(kind, 'deviasi kaki tumpu (mm)', (drift * 1000).toFixed(2));
+  }
+  applyPose(rig.body, neutral());
+  plantFeet(rig.body, 1);
   const peaks = ['L', 'R'].flatMap(side =>
     [2, 2.4].map(duration => checkWave(rig, world, camera, side, duration)));
   applyPose(rig.body, neutral());
   console.log('Lambaian dan notifikasi OK, batas proyeksi jari', Math.max(...peaks).toFixed(3));
+}
+
+function checkMovement(rig, world, camera, kind, sign) {
+  const sides = sign === 1 ? ['L', 'R'] : ['R', 'L'];
+  const ankles = () => sides.map(s => world('足首D' + s));
+  applyPose(rig.body, neutral());
+  plantFeet(rig.body, 1);
+  const start = ankles();
+  let drift = 0, previous;
+  for (let frame = 0; frame <= IDLE_SECONDS[kind] * 60; frame++) {
+    const age = frame / 60;
+    const pose = neutral();
+    idlePose(pose, kind, age, sign);
+    applyPose(rig.body, pose);
+    plantFeet(rig.body, 1);
+    const feet = ankles();
+    const tips = sides.map(s => world('中指３先' + s));
+    for (const [i, tip] of tips.entries()) {
+      const screen = tip.clone().project(camera);
+      assert.ok(Math.max(Math.abs(screen.x), Math.abs(screen.y)) < 0.98);
+      if (previous) assert.ok(tip.distanceTo(previous[i]) < 0.05, kind + ' tersentak');
+      if (kind === 'stretch') drift = Math.max(drift, feet[i].distanceTo(start[i]));
+    }
+    previous = tips;
+    if (kind === 'stretch') {
+      if (frame === 132 || frame === 246) {
+        const dir = frame === 132 ? sign : -sign;
+        assert.ok(pose.spine[2] * dir < -0.18 && pose.rootX * dir > 0.035);
+        assert.ok((tips[0].y - tips[1].y) * dir * sign > 0.12);
+      }
+      continue;
+    }
+  }
+  assert.ok(drift < 0.002, kind + ' kaki bergeser ' + drift);
+  return drift;
 }
