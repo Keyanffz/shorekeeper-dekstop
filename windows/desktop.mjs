@@ -24,7 +24,7 @@ export class Desktop {
       this.actions.closed(this);
     });
     this.timeout = setTimeout(() => this.failed(), 30000);
-    const params = new URLSearchParams({ veil: +state.veil, sound: +state.sound, stay: +state.stay });
+    const params = new URLSearchParams({ veil: +state.veil, sound: +state.sound, stay: +state.stay, gestures: +state.gestures });
     this.win.loadURL('pet://app/web/index.html?' + params).catch(() => this.failed());
   }
 
@@ -146,7 +146,11 @@ export class Desktop {
     });
     Menu.buildFromTemplate([
       { label: 'Kelola aset', click: this.actions.manager },
-      checkbox('stay', 'Tetap di tempat'), checkbox('sound', 'Suara'),
+      { label: 'Gerakan', submenu: [
+        ['butterfly', 'Panggil kupu-kupu'], ['bow', 'Beri hormat'],
+        ['stretch', 'Peregangan'], ['wave', 'Melambai'],
+      ].map(([kind, label]) => ({ label, click: () => this.send('perform', kind) })) },
+      checkbox('stay', 'Tetap di tempat'), checkbox('gestures', 'Gerak santai'), checkbox('sound', 'Suara'),
       { type: 'separator' },
       { label: 'Sembunyikan pet', click: () => this.actions.hide() },
       { label: 'Keluar', click: this.actions.quit },

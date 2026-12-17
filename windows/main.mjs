@@ -15,7 +15,7 @@ protocol.registerSchemesAsPrivileged([{
 const root = app.getAppPath();
 const library = new Library(join(app.getPath('userData'), 'collection'));
 const settings = join(app.getPath('userData'), 'pet.json');
-const state = { h: 420, sound: true, stay: false, veil: true };
+const state = { h: 420, sound: true, stay: false, gestures: true, veil: true };
 const options = {
   webPreferences: {
     preload: join(root, 'windows', 'preload.cjs'),
@@ -118,7 +118,7 @@ async function start() {
   Menu.setApplicationMenu(null);
   await library.open();
   const stored = await readJSON(settings, {});
-  for (const key of ['sound', 'stay', 'veil']) if (typeof stored[key] === 'boolean') state[key] = stored[key];
+  for (const key of ['sound', 'stay', 'gestures', 'veil']) if (typeof stored[key] === 'boolean') state[key] = stored[key];
   for (const key of ['x', 'y', 'h']) if (Number.isFinite(stored[key])) state[key] = stored[key];
   session.defaultSession.setPermissionRequestHandler((_wc, _permission, callback) => callback(false));
   session.defaultSession.setPermissionCheckHandler(() => false);
