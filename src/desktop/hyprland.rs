@@ -141,14 +141,14 @@ pub fn logical_size(mon: &Monitor) -> Screen {
 }
 
 pub fn visible_clients<'a>(
-    mon: &Monitor,
+    mon: &'a Monitor,
     clients: &'a [Client],
 ) -> impl Iterator<Item = &'a Client> {
-    let active = mon.active_workspace.name.clone();
-    let special = mon.special_workspace.name.clone();
+    let active = &mon.active_workspace.name;
+    let special = &mon.special_workspace.name;
     clients.iter().filter(move |c| {
         let ws = &c.workspace.name;
-        c.mapped && !c.hidden && !ws.is_empty() && (*ws == active || *ws == special)
+        c.mapped && !c.hidden && !ws.is_empty() && (ws == active || ws == special)
     })
 }
 
