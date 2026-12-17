@@ -1,0 +1,26 @@
+HH AH0 L OW1 SH AO1 R K IY1 P ER0 @shorekeeper
+HH AE1 L OW0 SH AO1 R K IY1 P ER0 @shorekeeper
+HH AA1 L OW0 SH AO1 R K IY1 P ER0 @shorekeeper
+HH AH0 L OW1 SH AO1 K IY1 P @shorekeeper
+HH AH0 L OW1 S OW1 K IY1 P @shorekeeper
+HH AH0 L OW1 S OW1 L AH0 K IY1 P @shorekeeper
+HH AH0 L OW1 S AO1 R K IY1 P @shorekeeper
+HH AH0 L OW1 SH OW1 R K IY1 P @shorekeeper
+h ā l óu s uǒ d e g ē b ěn @shorekeeper
+HH AH0 L OW1 @halo
+HH AE1 L OW0 @halo
+HH AA1 L OW0 @halo
+HH EH0 L OW1 @halo
+h ā l óu @halo
+h ǎo l uó @halo
+SH AO1 R K IY1 P @name
+SH OW1 R K IY1 P @name
+SH UH1 R K IY1 P @name
+SH AO1 K IY1 P @name
+SH OW1 K IY1 P @name
+S OW1 K IY1 P @name
+S AO1 R K IY1 P @name
+S OW1 R K IY1 P @name
+S OW1 L AH0 K IY1 P @name
+s uǒ d e g ē b ěn @name
+s uǒ d ì b ěn @name
