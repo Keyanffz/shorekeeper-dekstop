@@ -60,10 +60,12 @@ impl Pet {
 
     fn on_ready(&mut self, mps: f64, view_h: f64) {
         self.ready = true;
+        self.sync_wake();
         if mps > 0.0 && view_h > 0.0 {
             self.motion.speed = mps / view_h;
         }
         self.js(Call::Stay(self.motion.stay));
+        self.js(Call::Gestures(self.gestures));
         self.js(Call::Sound {
             on: self.sound,
             feedback: false,
@@ -98,7 +100,9 @@ impl Pet {
     pub fn menu_state(&self, toggle: Toggle) -> bool {
         match toggle {
             Toggle::Stay => self.motion.stay,
+            Toggle::Gestures => self.gestures,
             Toggle::Sound => self.sound,
+            Toggle::Wake => self.wake,
         }
     }
 
@@ -115,8 +119,17 @@ impl Pet {
                 self.apply(out);
                 self.js(Call::Stay(on));
             }
+            Toggle::Gestures => {
+                self.gestures = on;
+                self.js(Call::Gestures(on));
+            }
+            Toggle::Wake => {
+                self.wake = on;
+                self.sync_wake();
+            }
             Toggle::Sound => {
                 self.sound = on;
+                self.sync_wake();
                 self.js(Call::Sound { on, feedback: true });
             }
         }

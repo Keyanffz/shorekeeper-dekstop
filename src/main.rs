@@ -1,4 +1,5 @@
 mod app;
+mod assistant;
 mod audio;
 mod channel;
 mod config;
@@ -14,23 +15,33 @@ use app::Mode;
 use std::path::PathBuf;
 use std::process::ExitCode;
 
-const USAGE: &str = "pemakaian: shorekeeper-pet [--fps | --snapshot out.png [tinggi] [tudung 1/0]]";
+const USAGE: &str = "pemakaian: shorekeeper-pet [--fps | --snapshot out.png [tinggi] [tudung 1/0] [butterfly|dance|bow|stretch]]";
 
 fn parse(args: &[String]) -> Result<Mode, String> {
     match args {
         [] => Ok(Mode::Toggle { fps: false }),
         [flag] if flag == "--fps" => Ok(Mode::Toggle { fps: true }),
-        [flag, out, rest @ ..] if flag == "--snapshot" && rest.len() <= 2 => {
+        [flag, out, rest @ ..] if flag == "--snapshot" && rest.len() <= 3 => {
             let height = match rest.first() {
                 Some(h) => h.parse().map_err(|_| format!("tinggi tidak valid: {h}"))?,
                 None => 900,
             };
             let height = height.clamp(config::HEIGHT_MIN, 2000);
             let veil = rest.get(1).is_none_or(|v| v != "0");
+            let pose = rest
+                .get(2)
+                .map(|key| {
+                    ["butterfly", "dance", "bow", "stretch"]
+                        .into_iter()
+                        .find(|kind| kind == key)
+                        .ok_or_else(|| USAGE.to_owned())
+                })
+                .transpose()?;
             Ok(Mode::Snapshot {
                 out: PathBuf::from(out),
                 height,
                 veil,
+                pose,
             })
         }
         _ => Err(USAGE.into()),
@@ -56,37 +67,4 @@ fn main() -> ExitCode {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    fn args(list: &[&str]) -> Vec<String> {
-        list.iter().map(|s| s.to_string()).collect()
-    }
-
-    #[test]
-    fn parses_command_line() {
-        assert!(matches!(parse(&[]), Ok(Mode::Toggle { fps: false })));
-        assert!(matches!(
-            parse(&args(&["--fps"])),
-            Ok(Mode::Toggle { fps: true })
-        ));
-        assert!(matches!(
-            parse(&args(&["--snapshot", "a.png"])),
-            Ok(Mode::Snapshot {
-                height: 900,
-                veil: true,
-                ..
-            })
-        ));
-        assert!(matches!(
-            parse(&args(&["--snapshot", "a.png", "600", "0"])),
-            Ok(Mode::Snapshot {
-                height: 600,
-                veil: false,
-                ..
-            })
-        ));
-        assert!(parse(&args(&["--snapshot", "a.png", "x"])).is_err());
-        assert!(parse(&args(&["--cek"])).is_err());
-    }
-}
+mod cli_tests;

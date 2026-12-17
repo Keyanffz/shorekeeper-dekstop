@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { VIEW_H, canvas, rendererName } from '../rendering/renderer.js';
 import { springShift } from '../physics/springs.js';
 import { perform as playGesture } from '../animation/idle.js';
+import { speechBeats } from '../animation/conversation.js';
 import { WALK_MPS } from '../animation/pose.js';
 import { setSound } from '../effects/particles.js';
 import { sound, sfx, voice } from '../audio/sound.js';
@@ -24,6 +25,8 @@ const api = {
   },
   snapshot: requestSnapshot,
   bye() {
+    api.mic('off');
+    api.timer(0, false);
     pet.leaving = true;
     run();
     canvas.style.opacity = '0';
@@ -74,6 +77,78 @@ const api = {
   stay(on) {
     pet.stay = on;
     wake();
+  },
+  chat(alarm) {
+    active();
+    if (pet.asleep) setAsleep(false);
+    hold('smile', 1.35);
+    if (pet.voiceState !== 'thinking') hold('chat', 1.15);
+    if (alarm) {
+      hold('waveL', 2);
+      sfx('alert');
+    } else pet.off.pitch.v += 1;
+    wake();
+  },
+  timer(seconds, paused) {
+    const badge = document.getElementById('timer');
+    badge.hidden = seconds === 0 || pet.leaving;
+    if (badge.hidden) return;
+    badge.dataset.paused = String(paused);
+    const minutes = Math.floor(seconds / 60);
+    const two = n => String(n).padStart(2, '0');
+    badge.lastElementChild.textContent = minutes < 60
+      ? two(minutes) + ':' + two(seconds % 60)
+      : Math.floor(minutes / 60) + ':' + two(minutes % 60) + ':' + two(seconds % 60);
+    document.getElementById('remaining').setAttribute('stroke-dasharray', (seconds % 60 || 60) + ' 60');
+  },
+  level(n) {
+    if (pet.voiceState !== 'listening') return;
+    if (n && pet.gesture?.requested) pet.gesture.interrupted = true;
+    const bars = document.getElementById('meter').children;
+    for (let i = 0; i < bars.length; i++) {
+      const height = 3 + Math.max(0, n - Math.abs(i - 2)) * 2;
+      bars[i].style.height = height + 'px';
+    }
+    const now = clock();
+    if (Boolean(n) !== pet.hearing) wake();
+    if (n && !pet.hearing) pet.heardAt = now;
+    if (!n && pet.hearing && now - pet.heardAt > 0.32 && now - pet.nodAt > 1.6) {
+      pet.nodAt = now;
+      wake();
+    }
+    pet.hearing = n > 0;
+  },
+  mic(state) {
+    pet.hearing = false;
+    pet.voiceState = state;
+    if (state === 'thinking') {
+      pet.thinkAt = clock();
+      pet.thinkSide *= -1;
+    }
+    const badge = document.getElementById('mic');
+    badge.hidden = state === 'off';
+    badge.dataset.state = state;
+    if (state === 'listening') {
+      pet.listenSide *= -1;
+      pet.nodAt = -10;
+      api.level(0);
+    }
+    const labels = { greeting: 'Halo, ada apa?', listening: 'Mendengarkan', thinking: 'Sebentar…', failed: 'Mik gagal' };
+    badge.lastElementChild.textContent = labels[state] ?? '';
+    badge.lastElementChild.hidden = !labels[state];
+    if (state === 'listening' || state === 'greeting') {
+      active();
+      if (pet.asleep) setAsleep(false);
+      if (pet.gesture && (state === 'greeting' || !pet.gesture.requested)) pet.gesture.interrupted = true;
+    }
+    wake();
+  },
+  speech(levels) {
+    if (pet.voiceState === 'thinking') api.mic('off');
+    api.talk(true);
+    pet.levels = levels;
+    pet.beats = speechBeats(levels);
+    until.talk = pet.speechAt + levels.length / 25 + 0.3;
   },
   talk(on) {
     pet.levels = [];

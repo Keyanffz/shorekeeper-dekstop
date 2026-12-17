@@ -42,6 +42,9 @@ pub struct Pet {
     pos: Position,
     veil: bool,
     sound: bool,
+    wake: bool,
+    gestures: bool,
+    pub(crate) chat: Option<std::rc::Rc<crate::window::chat::Chat>>,
     motion: Motion,
     rng: Rng,
     activity: Activity,
@@ -92,6 +95,9 @@ impl Pet {
             pos: p.settings.pos,
             veil: p.settings.veil,
             sound: p.settings.sound,
+            wake: p.settings.wake,
+            gestures: p.settings.gestures,
+            chat: None,
             motion,
             rng: Rng::from_time(),
             activity: Activity::default(),
@@ -159,6 +165,8 @@ impl Pet {
             veil: self.veil,
             sound: self.sound,
             stay: self.motion.stay,
+            wake: self.wake,
+            gestures: self.gestures,
         };
         if let Err(e) = settings::save(&self.paths.state, &s) {
             eprintln!("pet: pengaturan tidak tersimpan: {e}");
@@ -228,6 +236,8 @@ impl Pet {
         if let Some(audio) = self.audio.as_mut() {
             audio.stop_voice();
         }
+        self.ready = false;
+        self.sync_wake();
         self.js(Call::Bye);
         glib::timeout_add_local_once(Duration::from_millis(350), gtk::main_quit);
     }

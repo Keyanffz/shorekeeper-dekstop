@@ -140,9 +140,9 @@ impl Motion {
         self.stop_walking(rng)
     }
 
-    pub fn hold_for_cue(&mut self, rng: &mut Rng) -> Outcome {
+    pub fn hold_for_cue(&mut self, rng: &mut Rng, seconds: f64) -> Outcome {
         let out = self.stop_walking(rng);
-        self.wait = self.wait.max(4.0);
+        self.wait = self.wait.max(seconds);
         out
     }
 

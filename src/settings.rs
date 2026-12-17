@@ -11,6 +11,8 @@ pub struct Settings {
     pub veil: bool,
     pub sound: bool,
     pub stay: bool,
+    pub wake: bool,
+    pub gestures: bool,
 }
 
 #[derive(Deserialize)]
@@ -24,6 +26,10 @@ struct Stored {
     sound: bool,
     #[serde(default)]
     stay: bool,
+    #[serde(default)]
+    wake: bool,
+    #[serde(default = "yes")]
+    gestures: bool,
 }
 
 fn yes() -> bool {
@@ -42,6 +48,8 @@ pub fn initial(screen: Screen) -> Settings {
         veil: true,
         sound: true,
         stay: false,
+        wake: false,
+        gestures: true,
     }
 }
 
@@ -59,6 +67,8 @@ pub fn load(path: &Path, screen: Screen) -> Settings {
         veil: s.veil,
         sound: s.sound,
         stay: s.stay,
+        wake: s.wake,
+        gestures: s.gestures,
     }
 }
 
@@ -73,6 +83,8 @@ pub fn save(path: &Path, s: &Settings) -> io::Result<()> {
         "veil": s.veil,
         "sound": s.sound,
         "stay": s.stay,
+        "wake": s.wake,
+        "gestures": s.gestures,
     })
     .to_string();
     let tmp = path.with_extension("json.tmp");
@@ -117,11 +129,15 @@ mod tests {
                 veil: false,
                 sound: false,
                 stay: true,
+                wake: true,
+                gestures: false,
             },
         )
         .expect("simpan");
         let s = load(&path, SCREEN);
         assert_eq!((s.pos.x, s.pos.y, s.pos.h), (700.0, 301.0, 500));
+        assert!(s.wake);
+        assert!(!s.gestures);
         assert_eq!((s.veil, s.sound, s.stay), (false, false, true));
     }
 
@@ -131,9 +147,10 @@ mod tests {
         fs::create_dir_all(path.parent().expect("folder")).expect("folder");
         fs::write(&path, r#"{"x": 1, "y": 2, "h": 300, "veil": true}"#).expect("tulis");
         let s = load(&path, SCREEN);
+        assert!(s.gestures);
         assert_eq!(
-            (s.sound, s.stay),
-            (true, false),
+            (s.sound, s.stay, s.wake),
+            (true, false, false),
             "suara nyala, gerak otomatis"
         );
         fs::write(
@@ -166,6 +183,8 @@ mod tests {
                 veil: true,
                 sound: true,
                 stay: false,
+                wake: false,
+                gestures: true,
             },
         )
         .expect("simpan");
