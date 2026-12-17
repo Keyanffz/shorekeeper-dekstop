@@ -14,6 +14,7 @@ const RETRY_AFTER: Duration = Duration::from_secs(30);
 pub struct Audio {
     sink: Option<MixerDeviceSink>,
     voice: Option<Player>,
+    speech: bool,
     busy_until: Option<Instant>,
     failed_at: Option<Instant>,
 }
@@ -80,7 +81,37 @@ impl Audio {
         true
     }
 
+    pub fn play_speech(&mut self, pcm: &[u8]) -> bool {
+        let Some(rate) = NonZero::new(22050) else {
+            return false;
+        };
+        self.stop_voice();
+        let Some(mixer) = self.mixer() else {
+            return false;
+        };
+        let player = Player::connect_new(mixer);
+        player.set_volume(0.75);
+        player.append(SamplesBuffer::new(
+            NonZero::<u16>::MIN,
+            rate,
+            pcm_to_samples(pcm),
+        ));
+        self.voice = Some(player);
+        self.speech = true;
+        true
+    }
+
+    pub fn stop_speech(&mut self) -> bool {
+        if !self.speech {
+            return false;
+        }
+        self.stop_voice();
+        self.extend_busy(Duration::ZERO);
+        true
+    }
+
     pub fn stop_voice(&mut self) {
+        self.speech = false;
         if let Some(player) = self.voice.take() {
             player.stop();
         }
@@ -98,6 +129,7 @@ impl Audio {
     pub fn poll(&mut self) -> Poll {
         if self.voice.as_ref().is_some_and(Player::empty) {
             self.voice = None;
+            self.speech = false;
             self.extend_busy(Duration::ZERO);
             return Poll::VoiceEnded;
         }
@@ -111,6 +143,21 @@ impl Audio {
     }
 }
 
+// Satu nilai per 40 ms, dikirim sekali bersama awal pemutaran.
+pub fn levels(pcm: &[u8]) -> Vec<u8> {
+    pcm.chunks(882 * 2)
+        .map(|frame| {
+            let samples = frame.as_chunks::<2>().0;
+            let energy = samples
+                .iter()
+                .map(|b| f32::from(i16::from_le_bytes(*b)).powi(2))
+                .sum::<f32>();
+            let rms = (energy / samples.len().max(1) as f32).sqrt();
+            (255.0 * ((rms - 90.0).max(0.0) / 4800.0).sqrt()) as u8
+        })
+        .collect()
+}
+
 fn pcm_to_samples(pcm: &[u8]) -> Vec<f32> {
     pcm.as_chunks::<2>()
         .0
@@ -122,6 +169,18 @@ fn pcm_to_samples(pcm: &[u8]) -> Vec<f32> {
 #[cfg(test)]
 mod tests {
     use super::pcm_to_samples;
+
+    #[test]
+    fn speech_energy_tracks_pauses() {
+        let mut pcm = vec![0; 1764];
+        pcm.extend([1500i16.to_le_bytes(); 882].concat());
+        pcm.extend(20000i16.to_le_bytes());
+        let values = super::levels(&pcm);
+        assert_eq!(values.len(), 3);
+        assert_eq!(values[0], 0);
+        assert!((1..255).contains(&values[1]));
+        assert_eq!(values[2], 255);
+    }
 
     #[test]
     fn converts_s16le_pcm() {
