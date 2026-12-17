@@ -6,8 +6,8 @@ mod sound;
 use crate::audio::Audio;
 use crate::config::Paths;
 use crate::desktop::activity::Activity;
-use crate::desktop::hyprland::{self, Client, Hyprland, Monitor};
-use crate::movement::floor::{Floor, floor_lines};
+use crate::desktop::hyprland::{self, Hyprland, Monitor};
+use crate::movement::floor::{Floor, WindowBox, floor_lines};
 use crate::movement::{Mode, Motion, Outcome};
 use crate::random::Rng;
 use crate::settings::{self, Settings};
@@ -35,9 +35,8 @@ pub struct Pet {
     pub(crate) snapshot: Option<PathBuf>,
     pub(crate) snapshot_result: Option<Result<(), String>>,
     fps: bool,
-    monitor: Monitor,
     screen: Screen,
-    clients: Vec<Client>,
+    boxes: Vec<WindowBox>,
     floors: Vec<Floor>,
     floors_height: Option<i32>,
     pos: Position,
@@ -87,8 +86,7 @@ impl Pet {
             view: p.view,
             hypr: p.hypr,
             paths: p.paths,
-            monitor: p.monitor,
-            clients: Vec::new(),
+            boxes: Vec::new(),
             floors: Vec::new(),
             floors_height: None,
             pos: p.settings.pos,
@@ -183,8 +181,7 @@ impl Pet {
             return;
         }
         if self.floors_height != Some(self.pos.h) {
-            let boxes = hyprland::window_boxes(&self.monitor, &self.clients);
-            self.floors = floor_lines(self.screen, &boxes, self.pos.h);
+            self.floors = floor_lines(self.screen, &self.boxes, self.pos.h);
             self.floors_height = Some(self.pos.h);
         }
         let out = self

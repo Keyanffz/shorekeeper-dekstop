@@ -33,10 +33,13 @@ impl Pet {
                 self.js(Call::Activity(cue));
             }
         }
-        self.screen = hyprland::logical_size(&s.monitor);
-        self.monitor = s.monitor;
-        self.clients = s.clients;
-        self.floors_height = None;
+        let screen = hyprland::logical_size(&s.monitor);
+        let boxes = hyprland::window_boxes(&s.monitor, &s.clients);
+        if self.screen != screen || self.boxes != boxes {
+            self.screen = screen;
+            self.boxes = boxes;
+            self.floors_height = None;
+        }
         if self.paused != Some(paused) {
             self.paused = Some(paused);
             eprintln!("pet: {}", if paused { "jeda" } else { "aktif" });
