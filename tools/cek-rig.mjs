@@ -1,12 +1,14 @@
+import { checkReactions } from './cek-reactions.mjs';
+import { flight } from '../web/animation/expressions.js';
+import { checkConversation, checkActivities, checkResponse } from './cek-conversation.mjs';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import { loadGlb } from './glb-node.mjs';
 import { setupModel, geomMatrix } from '../web/model/model.js';
 import { region, MORPH, FACE, HAIR } from '../web/model/parts.js';
 import { turner, applyPose, plantFeet } from '../web/animation/bones.js';
-import { armPose, fullPose, GAIT, WALK_MPS, SIT, landingBend } from '../web/animation/pose.js';
+import { armPose, fullPose, GAIT, WALK_MPS, SIT, landingBend, landingPose, LAND_SECONDS, musicPose } from '../web/animation/pose.js';
 import { idlePose, IDLE_SECONDS } from '../web/animation/fidgets.js';
-import { activityPose } from '../web/animation/gestures.js';
 import { springRig, springReset, springStep, springShift } from '../web/physics/springs.js';
 
 const scene = await loadGlb('build/shorekeeper.glb');
@@ -83,10 +85,18 @@ for (const [s, k] of [['L', 1], ['R', -1]]) {
 
 const ankle = s => scene.getObjectByName('足首D' + s).getWorldPosition(V()).y;
 const ground = [];
-for (const move of [...[0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ walk: 1, phase: i * Math.PI / 4 })), { crouch: 1 }]) {
-  applyPose(rig.body, fullPose({ armDown: 0.6, ...move }));
+const steps = Array.from({ length: 8 }, (_, i) => ({ walk: 1, phase: i * Math.PI / 4 }));
+const beats = steps.map(({ phase }) => ({ phase, music: 1, crouch: 0.26 * Math.sin(phase) ** 2 }));
+for (const move of [...steps, ...beats, { crouch: 1 }]) {
+  const pose = fullPose({ armDown: 0.6, ...move });
+  if (move.music) musicPose(pose, move.phase, move.music);
+  applyPose(rig.body, pose);
   plantFeet(rig.body, 1);
   update();
+  if (move.music) {
+    assert.equal(pose.rootYaw, 0, 'alunan musik tidak memutar kaki tumpu');
+    assert.ok(Math.abs(ankle('L') - ankle('R')) < 0.002);
+  }
   ground.push(+Math.min(ankle('L'), ankle('R')).toFixed(3));
 }
 console.log('kaki tumpu (m)', ground.join(' '));
@@ -130,35 +140,17 @@ for (const [i, side] of ['L', 'R'].entries()) {
   assert.ok(relaxed[i] > fingerAngle(side) + 0.2 && relaxed[i] < 0.85, 'jari santai membuka saat melambai');
 }
 const later = fullPose({ armDown: 0.6, t: 20, phase: 3 });
+checkConversation(rig, neutral, W, update);
 const still = Object.values(neutral).flat();
 assert.ok(Object.values(later).flat().every((v, i) => v === still[i]), 'pose diam tidak berubah mengikuti waktu');
 
-for (const kind of ['typing', 'game', 'reading']) {
-  for (const age of [0, 0.9, 4]) {
-    const pose = fullPose({ armDown: 0.6 });
-    activityPose(pose, kind, age);
-    assert.deepEqual(pose.thigh, neutral.thigh);
-    assert.deepEqual(pose.knee, neutral.knee);
-    if (age !== 0.9) {
-      assert.deepEqual(pose, neutral, `${kind} mulai dan selesai di pose awal`);
-      continue;
-    }
-    applyPose(rig.body, pose);
-    update();
-    if (kind === 'typing') {
-      for (const side of ['L', 'R']) {
-        const hand = W('中指１' + side);
-        assert.ok(hand.z > 0.18 && Math.abs(hand.x) < 0.17, 'tangan mengetik di depan pinggang');
-      }
-    } else if (kind === 'game') assert.ok(W('手首L').y > W('ひじL').y, 'tangan naik menyemangati');
-    else assert.ok(W('手首R').z > 0.18 && pose.head[1] > 0.1, 'menunduk memperhatikan telapak');
-  }
-}
+checkActivities(rig, neutral, W, update);
 
 const frameCount = Math.round(SIT.seconds * 30);
 const camera = new THREE.PerspectiveCamera(20, 0.68, 0.1, 20);
 camera.position.set(0, 0.88, 0.88 / Math.tan(Math.PI / 18));
 camera.updateMatrixWorld();
+checkReactions(rig, W, camera);
 for (const [kind, duration] of Object.entries(IDLE_SECONDS)) {
   for (const [side, sign] of [['L', 1], ['R', -1]]) {
     const contact = [];
@@ -168,12 +160,35 @@ for (const [kind, duration] of Object.entries(IDLE_SECONDS)) {
         const pose = fullPose({ armDown: 0.6 });
         idlePose(pose, kind, age, sign, amount);
         if (age === 0 || age >= duration || !amount) assert.deepEqual(pose, neutral);
-        assert.deepEqual(pose.thigh, neutral.thigh);
-        assert.deepEqual(pose.knee, neutral.knee);
+        {
+          assert.deepEqual(pose.thigh, neutral.thigh);
+          assert.deepEqual(pose.knee, neutral.knee);
+        }
         applyPose(rig.body, pose);
+        plantFeet(rig.body, 1);
+        if (kind === 'butterfly' && amount === 1) {
+          const tip = W('人指３先' + side), visitor = V();
+          const opacity = flight(visitor, tip, age, sign);
+          if (age >= 1.9 && age <= 3) {
+            assert.ok(visitor.distanceTo(tip) < 0.032 && visitor.y > tip.y);
+            assert.ok(tip.z > 0.2 && pose.head[0] * sign > 0.25);
+          }
+          visitor.project(camera);
+          if (opacity > 0) assert.ok(Math.abs(visitor.x) < 0.92 && Math.abs(visitor.y) < 0.95);
+        }
+        if (amount === 1) checkResponse(kind, age, side, pose, W);
+        if (kind === 'bow' && amount === 1 && age > 1.2 && age < 1.5) {
+          assert.ok(pose.spine[1] > 0.35 && pose.head[1] > 0.16);
+        }
         for (const hand of ['L', 'R']) {
           const tip = W('中指３先' + hand);
           if (hand === side && amount === 1 && age > 1.1 && age < 2.4) {
+            if (kind === 'yawn' && age < 2.3) {
+              const offset = tip.clone().sub(W('頭'));
+              assert.ok(offset.x * sign < 0 && offset.x * sign > -0.06, 'jari melintasi tengah mulut');
+              assert.ok(Math.abs(offset.y) < 0.055 && offset.z > 0.09 && offset.z < 0.17, 'jari di depan wajah');
+            }
+            if (kind === 'curious') assert.ok(pose.head[2] * sign > 0.12 && pose.spine[1] > 0.12);
             if (kind === 'scratch') {
               const offset = tip.clone().sub(W('頭'));
               assert.ok(offset.x * sign > 0.05 && offset.x * sign < 0.13 && offset.y > 0.11 && offset.y < 0.18);
@@ -243,6 +258,7 @@ const S = springRig(scene, rig.meshes);
 const spring = (move = {}, dt = 1 / 30) => {
   springReset(S);
   const pose = fullPose({ armDown: 0.6, ...move });
+  if (move.landAge !== undefined) landingPose(pose, move.landAge, 1);
   applyPose(rig.body, pose);
   plantFeet(rig.body, 1, move.sit);
   springStep(S, dt, pose.seatYaw);
@@ -257,10 +273,10 @@ assert.ok(!S.joints.some(j => isNaN(j.tail.x)) && !S.joints.some(j => j.hits.som
 for (let i = 0; i < 120; i++) spring();
 assert.ok(swung > 0.04 && swing() < 0.01, `pegas berayun ${swung} lalu tenang ${swing()}`);
 for (const hz of [60, 144]) {
-  for (let frame = 0; frame <= hz / 2; frame++) {
+  for (let frame = 0; frame <= hz * LAND_SECONDS; frame++) {
     const crouch = landingBend(frame / hz);
     assert.ok(crouch >= 0 && crouch <= 1);
-    spring({ crouch }, 1 / hz);
+    spring({ crouch, landAge: frame / hz }, 1 / hz);
     assert.ok(Number.isFinite(S.energy), `pegas stabil pada ${hz} Hz`);
   }
   for (let frame = 0; frame < hz; frame++) spring({}, 1 / hz);
