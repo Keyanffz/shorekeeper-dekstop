@@ -3,13 +3,13 @@ import { SIT, lowering } from './pose.js';
 
 const { smoothstep, lerp } = THREE.MathUtils;
 
-export function turner(bone) {
+export function turner(bone, order = 'YXZ') {
   const rest = bone.quaternion.clone();
   const p = bone.parent.getWorldQuaternion(new THREE.Quaternion());
   const pInv = p.clone().invert();
   const d = new THREE.Quaternion(), e = new THREE.Euler();
   return (yaw, pitch, roll = 0) => {
-    d.setFromEuler(e.set(pitch, yaw, -roll, 'YXZ'));
+    d.setFromEuler(e.set(pitch, yaw, -roll, order));
     bone.quaternion.copy(pInv).multiply(d).multiply(p).multiply(rest);
   };
 }
@@ -36,7 +36,7 @@ function fingerRig(bone, side) {
 
 export function bodyRig(root, bone) {
   const t = n => turner(bone(n));
-  const pair = n => [t(`${n}.L`), t(`${n}.R`)];
+  const pair = (n, order) => [turner(bone(`${n}.L`), order), turner(bone(`${n}.R`), order)];
   const skirt = bone('下半身').children.filter(b => /^(スカート|前skirt)/.test(b.name)).map(b => {
     const p = b.getWorldPosition(new THREE.Vector3());
     return { turn: turner(b), side: p.x > 0 ? 0 : 1, k: b.name.startsWith('前') ? 0.75 : p.z > 0 ? 0.5 : 0.25 };
@@ -47,7 +47,7 @@ export function bodyRig(root, bone) {
     root, neck: t('首'), head: t('頭'), spine: t('上半身'), eyes: pair('目'),
     arm: pair('腕'), elbow: pair('ひじ'), wrist: pair('手首'),
     fingers: ['L', 'R'].map(s => fingerRig(bone, s)),
-    twist: ['L', 'R'].map(s => forearmTwist(bone, s)), thigh: pair('足D'), knee: pair('ひざD'), ankle: pair('足首D'), skirt,
+    twist: ['L', 'R'].map(s => forearmTwist(bone, s)), thigh: pair('足D', 'ZXY'), knee: pair('ひざD'), ankle: pair('足首D', 'XYZ'), skirt,
     ankleBones, ankleY: ankleRest.y, floorPoint: new THREE.Vector3(), hips: [bone('足D.L'), bone('足D.R')],
   };
 }
@@ -67,9 +67,9 @@ export function applyPose(b, p) {
     b.twist[i](p.twist[i] * k);
     b.wrist[i](p.wrist[i] * k, 0);
     b.fingers[i](p.curl[i] * k);
-    b.thigh[i](0, p.thigh[i]);
+    b.thigh[i](0, p.thigh[i], p.legRoll[i]);
     b.knee[i](0, p.knee[i]);
-    b.ankle[i](0, p.ankle[i]);
+    b.ankle[i](0, p.ankle[i], -p.legRoll[i]);
   }
   for (const s of b.skirt) s.turn(0, s.k * p.thigh[s.side]);
 }

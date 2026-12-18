@@ -36,6 +36,7 @@ export function setupModel(root, shading = {}) {
   const bones = {
     neck: bone('首'), head: bone('頭'), eyeL: bone('目.L'), eyeR: bone('目.R'),
     armL: bone('腕.L'), armR: bone('腕.R'), elbowL: bone('ひじ.L'), elbowR: bone('ひじ.R'),
+    tipL: bone('人指３先.L'), tipR: bone('人指３先.R'),
     wristL: bone('手首.L'), wristR: bone('手首.R'),
   };
   const morphed = meshes.filter(m => m.morphTargetDictionary);

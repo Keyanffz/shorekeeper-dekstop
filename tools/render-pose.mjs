@@ -24,7 +24,7 @@ const poses = {
   '6 melayang': { air: 1 },
   '7 jongkok': { crouch: 1 },
   '8 lambai': { wave: [1, 0] },
-  '9 lambai kanan': { wave: [0, 1], t: 0.1 },
+  '9 lambai kanan': { wave: [0, 1], waveAge: [0, 0.84] },
   '10 tekuk lutut': { sit: 0.28 },
   '11 sentuh tepi': { sit: 0.66 },
   '12 turunkan betis': { sit: 0.74 },

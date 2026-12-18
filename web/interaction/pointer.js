@@ -5,7 +5,8 @@ import { pinch } from '../rendering/materials.js';
 import { camera, canvas } from '../rendering/renderer.js';
 import { rig } from '../core/character.js';
 import { native, post } from '../core/native.js';
-import { clamp } from '../core/math.js';
+import { perform } from '../animation/idle.js';
+import { clamp, clock } from '../core/math.js';
 import { pet, hold, isCheek, active, wake, setAsleep } from '../core/state.js';
 import { sound, sfx, voice } from '../audio/sound.js';
 import { butterflies, setSound } from '../effects/particles.js';
@@ -77,11 +78,16 @@ function onDown(e) {
   wake();
   active();
   if (e.button !== 0) return;
+  pet.stillAt = Math.max(pet.stillAt, performance.now() / 1000 + 7);
+  if (pet.gesture) {
+    pet.gesture.interrupted = true;
+    pet.gesture.request = null;
+  }
   post({ type: 'touch' });
   if (pet.asleep) return wakeUp();
   const p = pick();
   if (!p || tap(p)) return;
-  const press = pet.press = { kind: p.kind, sx: e.clientX, sy: e.clientY, lastX: e.clientX, moved: false };
+  const press = pet.press = { since: clock(), kind: p.kind, sx: e.clientX, sy: e.clientY, lastX: e.clientX, moved: false };
   if (p.kind === 'body') {
     post({ type: 'drag', on: true });
     voice('angkat');
@@ -122,6 +128,11 @@ function release() {
   if (press.kind === 'head') {
     hold('smile', 1.4);
     if (press.moved) {
+      if (clock() - press.since >= 0.85 && pet.motion.mode === 'idle'
+          && !['listening', 'thinking', 'greeting'].includes(pet.voiceState)) {
+        perform('grateful');
+        hold('blush', 2.5);
+      }
       butterflies(3);
       voice('elus');
     } else {

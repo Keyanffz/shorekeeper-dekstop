@@ -1,6 +1,6 @@
 import { canvas, renderer, render } from '../rendering/renderer.js';
 import { sendMask } from '../rendering/mask.js';
-import { updateBody, settling } from '../animation/body.js';
+import { updateBody, settling, nextConversationAt } from '../animation/body.js';
 import { updateFace, nextBlinkAt } from '../animation/face.js';
 import { updateParticles } from '../effects/particles.js';
 import { post } from './native.js';
@@ -61,7 +61,7 @@ function sleep() {
   render();
   sendMask();
   const fades = Object.values(until).map(u => u - 0.3).filter(u => u > time.now);
-  const next = Math.min(pet.asleep ? Infinity : nextBlinkAt(), ...fades);
+  const next = Math.min(pet.asleep ? Infinity : nextBlinkAt(), nextConversationAt(), ...fades);
   if (Number.isFinite(next)) wakeTimer = setTimeout(wake, Math.max(0, next - time.now) * 1000);
 }
 
