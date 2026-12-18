@@ -1,8 +1,9 @@
+import { stretch } from './movement.js';
 import { bow, butterfly, grateful, cheer } from './expressions.js';
 import { MathUtils } from 'three';
 
 const { smoothstep, lerp } = MathUtils;
-export const IDLE_SECONDS = { cheer: 3, grateful: 3.1, butterfly: 5.1, bow: 3.3, scratch: 3.6, stretch: 4.2, palm: 3.9, glance: 3.2, yawn: 3.8, curious: 3.6, breath: 3.5, tap: 2.1 };
+export const IDLE_SECONDS = { cheer: 3, grateful: 3.1, butterfly: 5.1, bow: 3.3, scratch: 3.6, stretch: 6.4, palm: 3.9, glance: 3.2, yawn: 3.8, curious: 3.6, breath: 3.5, tap: 2.1 };
 
 function pulse(t, start, peak, release, end) {
   return smoothstep(t, start, peak) * (1 - smoothstep(t, release, end));
@@ -26,25 +27,6 @@ function scratch(p, t, i, side, amount) {
   p.wrist[i] = lerp(p.wrist[i], 0.12, reach) + 0.12 * rub * Math.sin(beat - 0.55);
   p.curl[i] = lerp(p.curl[i], 0.39, reach) + 0.08 * rub * Math.sin(beat - 1);
   return 0.35 * rub;
-}
-
-function stretch(p, t, first, side, amount) {
-  const arch = amount * pulse(t, 0.3, 1.55, 2.35, 4.2);
-  p.spine[1] += 0.06 * amount * pulse(t, 0, 0.27, 0.3, 0.8) - 0.09 * arch;
-  p.head[1] -= 0.14 * arch;
-  p.spine[2] += side * 0.065 * Math.sin((t - 1.7) * 2) * arch;
-  for (const i of [0, 1]) {
-    const u = t - (i === first ? 0 : 0.16);
-    const lift = amount * pulse(u, 0.22, 1.42, 2.45, 3.82);
-    const bend = amount * pulse(u, 0, 1, 2.85, 4);
-    p.armRoll[i] = lerp(p.armRoll[i], -0.71, lift);
-    // Tekuk siku lebih dulu agar jari tetap di dalam jendela saat lengan kembali turun.
-    p.elbowRoll[i] = lerp(p.elbowRoll[i], -1.31, bend) - 2.7 * lift * (1 - lift);
-    p.twist[i] -= 0.9 * lift;
-    p.wrist[i] += 0.32 * arch;
-    p.curl[i] -= 0.21 * arch;
-  }
-  return 0.85 * arch;
 }
 
 function palm(p, t, i, side, amount) {

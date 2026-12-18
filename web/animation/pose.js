@@ -94,6 +94,20 @@ const REST_Z = -0.0684, REST_Y = 0.808, LEG_LENGTH = 0.8115;
 const restAngle = Math.atan2(REST_Z, REST_Y);
 const halfRestKnee = Math.acos(Math.hypot(REST_Y, REST_Z) / LEG_LENGTH);
 
+// Posisi kaki relatif terhadap pinggul. Rotasi pergelangan menjaga telapak tetap datar.
+export function placeLeg(p, i, x, lift, forward, weight) {
+  // Jarak lateral dari pangkal paha ke pergelangan pada pose awal model.
+  const offset = i ? -0.02275 : 0.02275;
+  const y = Math.sqrt((REST_Y - lift) ** 2 + (x + offset) ** 2 - offset ** 2);
+  const z = REST_Z + forward;
+  const half = Math.acos(Math.min(1, Math.hypot(y, z) / LEG_LENGTH)) - halfRestKnee;
+  const thigh = restAngle - Math.atan2(z, y) - half;
+  p.legRoll[i] = (Math.atan2(offset, y) - Math.atan2(x + offset, REST_Y - lift)) * weight;
+  p.thigh[i] = lerp(p.thigh[i], thigh, weight);
+  p.knee[i] = lerp(p.knee[i], 2 * half, weight);
+  p.ankle[i] = lerp(p.ankle[i], -thigh - 2 * half, weight);
+}
+
 function legPose(phase, walk, bend, legs, air, crouch, side) {
   // Setengah siklus menapak. Saat lepas, kecepatan awal dan akhir mengikuti kaki tumpu.
   const u = THREE.MathUtils.euclideanModulo(phase / Math.PI + 0.5, 2);
