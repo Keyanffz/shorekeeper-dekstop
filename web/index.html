@@ -7,6 +7,27 @@
 <style>
   html, body { margin: 0; height: 100%; overflow: hidden; }
   canvas { display: block; touch-action: none; opacity: 0; transition: opacity .35s; }
+  #timer, #mic {
+    position: absolute; pointer-events: none; z-index: 2; top: 3px; right: 4px;
+    display: flex; align-items: center; gap: 5px; padding: 4px 7px;
+    color: #f2feff; background: #102336ed; border: 1px solid #8cdeed80;
+    border-radius: 14px; font: 600 11px system-ui;
+  }
+  #timer { left: 4px; right: auto; font-variant-numeric: tabular-nums; color: #c4f4ff; }
+  #timer[data-paused="true"] { color: #ffdfa5; border-color: #eabf7c99; }
+  #timer svg { transform: rotate(-90deg); }
+  #timer[data-paused="true"] svg { display: none; }
+  #timer[data-paused="true"]::before { content: "Ⅱ"; }
+  #timer[hidden], #mic:not([hidden]):not([data-state="waiting"]) + #timer, #mic[hidden] { display: none; }
+  #mic[data-state="waiting"] { padding: 4px; color: #93e4f5; }
+  #mic[data-state="listening"] { color: #092b39; background: #a9f5ec; }
+  #meter { display: none; align-items: center; gap: 2px; height: 14px; }
+  #mic[data-state="listening"] #meter { display: flex; }
+  #meter i {
+    width: 2px; height: 3px; background: currentColor;
+    transition: height .1s ease-out; border-radius: 2px;
+  }
+  #mic[data-state="failed"] { color: #ffd6b0; }
 </style>
 <script type="importmap">
 { "imports": {
@@ -16,5 +37,21 @@
 </script>
 <script type="module" src="main.js"></script>
 </head>
-<body></body>
+<body>
+<div id="mic" hidden role="status">
+  <svg width="12" height="14" viewBox="0 0 16 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+    <rect x="5" y="1" width="6" height="10" rx="3" fill="currentColor"/>
+    <path d="M2 8a6 6 0 0 0 12 0M8 14v3"/>
+  </svg>
+  <div id="meter" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+  <span></span>
+</div>
+<div id="timer" role="timer" hidden>
+  <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <circle cx="8" cy="8" r="6" opacity=".25"/>
+    <circle id="remaining" cx="8" cy="8" r="6" pathLength="60" stroke-linecap="round"/>
+  </svg>
+  <span></span>
+</div>
+</body>
 </html>

@@ -60,8 +60,15 @@ pub enum Call {
     Moved { dx: i32, dy: i32, pace: f64 },
     Activity(Cue),
     Stay(bool),
+    Gestures(bool),
+    Perform(&'static str),
     Sound { on: bool, feedback: bool },
     Talk(bool),
+    Speech(Vec<u8>),
+    Mic(&'static str),
+    Level(u8),
+    Timer(u64, bool),
+    Chat(bool),
     Music(bool),
     Battery(bool),
     Notify,
@@ -79,8 +86,15 @@ impl Call {
             Call::Land(strength) => format!("window.pet?.land({strength:.3})"),
             Call::Moved { dx, dy, pace } => format!("window.pet?.moved({dx}, {dy}, {pace:.3})"),
             Call::Activity(cue) => format!("window.pet?.activity(\"{}\")", cue.as_str()),
+            Call::Gestures(on) => format!("window.pet?.gestures({on})"),
+            Call::Perform(kind) => format!("window.pet?.perform({kind:?})"),
             Call::Stay(on) => format!("window.pet?.stay({on})"),
             Call::Sound { on, feedback } => format!("window.pet?.sound({on}, {feedback})"),
+            Call::Chat(alarm) => format!("window.pet?.chat({alarm})"),
+            Call::Timer(seconds, paused) => format!("window.pet?.timer({seconds}, {paused})"),
+            Call::Level(n) => format!("window.pet?.level({n})"),
+            Call::Mic(state) => format!("window.pet?.mic({state:?})"),
+            Call::Speech(levels) => format!("window.pet?.speech({levels:?})"),
             Call::Talk(on) => format!("window.pet?.talk({on})"),
             Call::Music(on) => format!("window.pet?.music({on})"),
             Call::Battery(low) => format!("window.pet?.battery({low})"),
@@ -179,6 +193,23 @@ mod tests {
             .script(),
             "window.pet?.sound(false, false)"
         );
+        assert_eq!(Call::Chat(true).script(), "window.pet?.chat(true)");
+        assert_eq!(
+            Call::Speech(vec![0, 255]).script(),
+            "window.pet?.speech([0, 255])"
+        );
+        assert_eq!(
+            Call::Timer(120, false).script(),
+            "window.pet?.timer(120, false)"
+        );
+        assert_eq!(
+            Call::Perform("bow").script(),
+            r#"window.pet?.perform("bow")"#
+        );
+        assert_eq!(
+            Call::Gestures(false).script(),
+            "window.pet?.gestures(false)"
+        );
         assert_eq!(Call::Input.script(), "window.pet?.input()");
     }
 
@@ -203,11 +234,18 @@ mod tests {
             },
             Call::Activity(Cue::Game),
             Call::Stay(true),
+            Call::Gestures(false),
+            Call::Perform("butterfly"),
             Call::Sound {
                 on: true,
                 feedback: true,
             },
+            Call::Mic("listening"),
+            Call::Level(4),
+            Call::Timer(123, true),
             Call::Talk(true),
+            Call::Speech(vec![0, 255]),
+            Call::Chat(false),
             Call::Music(true),
             Call::Battery(true),
             Call::Notify,

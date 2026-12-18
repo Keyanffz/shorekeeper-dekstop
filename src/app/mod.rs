@@ -25,6 +25,7 @@ pub enum Mode {
         out: PathBuf,
         height: i32,
         veil: bool,
+        pose: Option<&'static str>,
     },
 }
 
@@ -67,9 +68,14 @@ pub fn run(mode: Mode) -> Result<(), Box<dyn Error>> {
         .ok_or("Hyprland tidak melaporkan monitor")?;
     let screen = hyprland::logical_size(&monitor);
     let mut settings = settings::load(&paths.state, screen);
-    let (snapshot_out, fps) = match mode {
-        Mode::Toggle { fps } => (None, fps),
-        Mode::Snapshot { out, height, veil } => {
+    let (snapshot_out, fps, pose) = match mode {
+        Mode::Toggle { fps } => (None, fps, None),
+        Mode::Snapshot {
+            out,
+            height,
+            veil,
+            pose,
+        } => {
             let x = f64::from(screen.w - width(height) - 10);
             settings.pos = Position {
                 x,
@@ -77,7 +83,7 @@ pub fn run(mode: Mode) -> Result<(), Box<dyn Error>> {
                 h: height,
             };
             (settings.veil, settings.sound) = (veil, false);
-            (Some(out), false)
+            (Some(out), false, pose)
         }
     };
     let options = page(&settings);
@@ -92,7 +98,7 @@ pub fn run(mode: Mode) -> Result<(), Box<dyn Error>> {
         snapshot: snapshot_out,
         fps,
     });
-    connect(&pet)?;
+    connect(&pet, pose)?;
     web::load(&pet.borrow().view, &options);
     gtk::main();
     let p = pet.borrow();
@@ -115,7 +121,7 @@ fn build(parts: Parts) -> Shared {
     Rc::new_cyclic(|me| RefCell::new(Pet::new(me.clone(), parts)))
 }
 
-fn connect(pet: &Shared) -> std::io::Result<()> {
+fn connect(pet: &Shared, pose: Option<&'static str>) -> std::io::Result<()> {
     let weak = Rc::downgrade(pet);
     let with = move |f: fn(&mut Pet)| {
         let weak = weak.clone();
@@ -126,12 +132,20 @@ fn connect(pet: &Shared) -> std::io::Result<()> {
         }
     };
     {
-        let p = pet.borrow();
+        let mut p = pet.borrow_mut();
         web::connect_messages(&p.view, on_shared(pet, Pet::handle));
+        let weak = Rc::downgrade(pet);
+        let chat =
+            crate::window::chat::Chat::new(p.menu_state(menu::Toggle::Sound), move |event| {
+                weak.upgrade()
+                    .is_some_and(|p| p.borrow_mut().chat_event(event))
+            });
+        p.chat = Some(chat.clone());
         menu::attach(
             &p.view,
             state_fn(pet),
             with(Pet::menu_opened),
+            chat,
             toggle_fn(pet),
         );
         p.window.window.add(&p.view);
@@ -147,6 +161,15 @@ fn connect(pet: &Shared) -> std::io::Result<()> {
     desktop::spawn_poller(pet.borrow().hypr.clone(), desktop)?;
     let snapshot = pet.borrow().snapshot.is_some();
     if snapshot {
+        if let Some(kind) = pose {
+            let weak = Rc::downgrade(pet);
+            let delay = if kind == "bow" { 4700 } else { 3900 };
+            glib::timeout_add_local_once(Duration::from_millis(delay), move || {
+                if let Some(p) = weak.upgrade() {
+                    p.borrow().js(Call::Perform(kind));
+                }
+            });
+        }
         let weak = Rc::downgrade(pet);
         glib::timeout_add_local_once(Duration::from_secs(6), move || {
             if let Some(p) = weak.upgrade() {

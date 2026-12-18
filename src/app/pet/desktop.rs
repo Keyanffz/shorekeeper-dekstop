@@ -28,7 +28,7 @@ impl Pet {
             if let Some(cue) = cue.filter(|_| {
                 !self.motion.stay && self.drag.is_none() && self.motion.mode != Mode::Fall
             }) {
-                let out = self.motion.hold_for_cue(&mut self.rng);
+                let out = self.motion.hold_for_cue(&mut self.rng, 4.0);
                 self.apply(out);
                 self.js(Call::Activity(cue));
             }
@@ -42,6 +42,7 @@ impl Pet {
         }
         if self.paused != Some(paused) {
             self.paused = Some(paused);
+            self.sync_wake();
             eprintln!("pet: {}", if paused { "jeda" } else { "aktif" });
         }
     }

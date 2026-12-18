@@ -188,7 +188,7 @@ fn grabbing_and_cues_stop_walking() {
     while m.mode != Mode::Walk {
         m.tick(&mut pos, &ground(), 0.1, &mut rng);
     }
-    assert_eq!(m.hold_for_cue(&mut rng).mode, Some((Mode::Idle, 0)));
+    assert_eq!(m.hold_for_cue(&mut rng, 4.0).mode, Some((Mode::Idle, 0)));
     assert!(m.wait >= 4.0);
     assert!(m.grab(&mut rng).save);
     assert_eq!(m.set_stay(true, &mut rng), Outcome::default(), "sudah diam");

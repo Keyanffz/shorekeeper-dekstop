@@ -42,13 +42,52 @@ fn filter(notify: &Sender<()>, msg: &DBusMessage, incoming: bool) -> Option<DBus
         return Some(msg.clone());
     }
     if is_notify(msg.interface().as_deref(), msg.member().as_deref()) {
-        notify.send(());
+        let own = msg
+            .body()
+            .and_then(|body| body.try_child_value(0))
+            .is_some_and(|app| app.str() == Some("Shorekeeper"));
+        if !own {
+            notify.send(());
+        }
     }
     None
 }
 
 fn is_notify(interface: Option<&str>, member: Option<&str>) -> bool {
     interface == Some("org.freedesktop.Notifications") && member == Some("Notify")
+}
+
+pub(crate) fn reminder(text: &str) {
+    let body = glib::markup_escape_text(text).to_string();
+    glib::MainContext::default().spawn_local(async move {
+        let Ok(bus) = gio::bus_get_future(gio::BusType::Session).await else {
+            return;
+        };
+        let options = std::collections::HashMap::<String, glib::Variant>::new();
+        let args = (
+            "Shorekeeper",
+            0u32,
+            "",
+            "Pengingat",
+            body,
+            Vec::<String>::new(),
+            options,
+            -1i32,
+        )
+            .to_variant();
+        let _ = bus
+            .call_future(
+                Some("org.freedesktop.Notifications"),
+                "/org/freedesktop/Notifications",
+                "org.freedesktop.Notifications",
+                "Notify",
+                Some(&args),
+                None,
+                gio::DBusCallFlags::NONE,
+                3000,
+            )
+            .await;
+    });
 }
 
 #[cfg(test)]
