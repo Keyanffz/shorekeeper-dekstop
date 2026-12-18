@@ -147,7 +147,7 @@ export class Desktop {
     Menu.buildFromTemplate([
       { label: 'Kelola aset', click: this.actions.manager },
       { label: 'Gerakan', submenu: [
-        ['butterfly', 'Panggil kupu-kupu'], ['bow', 'Beri hormat'],
+        ['butterfly', 'Panggil kupu-kupu'], ['dance', 'Menari'], ['bow', 'Beri hormat'],
         ['stretch', 'Peregangan'], ['wave', 'Melambai'],
       ].map(([kind, label]) => ({ label, click: () => this.send('perform', kind) })) },
       checkbox('stay', 'Tetap di tempat'), checkbox('gestures', 'Gerak santai'), checkbox('sound', 'Suara'),

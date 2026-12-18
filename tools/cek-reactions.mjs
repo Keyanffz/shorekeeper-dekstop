@@ -46,7 +46,7 @@ export function checkReactions(rig, world, camera) {
   assert.ok(look.eyes[1] < 0 && look.head[0] > 0 && look.neck[0] > 0);
   assert.ok(back.eyes[0] < 0 && back.head[0] > 0);
   assert.deepEqual(notice(1.6), neutral());
-  for (const kind of ['stretch']) {
+  for (const kind of ['dance', 'stretch']) {
     const drift = Math.max(...[1, -1].map(sign => checkMovement(rig, world, camera, kind, sign)));
     console.log(kind, 'deviasi kaki tumpu (mm)', (drift * 1000).toFixed(2));
   }
@@ -87,6 +87,19 @@ function checkMovement(rig, world, camera, kind, sign) {
         assert.ok((tips[0].y - tips[1].y) * dir * sign > 0.12);
       }
       continue;
+    }
+    const beat = 10 * age / IDLE_SECONDS.dance;
+    // Pada setiap langkah, cek kaki tumpu terhadap posisi lantai sejak awal.
+    const support = beat < 1.4 || (beat >= 3.5 && beat < 5.5) || beat >= 7.5 ? 1 : 0;
+    const target = start[support].clone();
+    if (!support) target.x += sign * 0.06;
+    else if (beat >= 3.5 && beat < 5.5) target.x -= sign * 0.06;
+    drift = Math.max(drift, feet[support].distanceTo(target));
+    if (frame === 30) assert.ok(feet[0].y - start[0].y > 0.065);
+    if (frame === 144) assert.ok(pose.rootX * sign < -0.09 && tips[1].y > 1.42);
+    if (frame === 234) {
+      assert.ok(pose.rootX * sign > 0.1 && tips[0].y > 1.4);
+      assert.ok(feet[1].y > start[1].y + 0.12 && feet[1].z < start[1].z - 0.24);
     }
   }
   assert.ok(drift < 0.002, kind + ' kaki bergeser ' + drift);

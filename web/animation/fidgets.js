@@ -1,9 +1,10 @@
 import { stretch } from './movement.js';
+import { dance, DANCE_SECONDS } from './dance.js';
 import { bow, butterfly, grateful, cheer } from './expressions.js';
 import { MathUtils } from 'three';
 
 const { smoothstep, lerp } = MathUtils;
-export const IDLE_SECONDS = { cheer: 3, grateful: 3.1, butterfly: 5.1, bow: 3.3, scratch: 3.6, stretch: 6.4, palm: 3.9, glance: 3.2, yawn: 3.8, curious: 3.6, breath: 3.5, tap: 2.1 };
+export const IDLE_SECONDS = { cheer: 3, grateful: 3.1, butterfly: 5.1, bow: 3.3, dance: DANCE_SECONDS, scratch: 3.6, stretch: 6.4, palm: 3.9, glance: 3.2, yawn: 3.8, curious: 3.6, breath: 3.5, tap: 2.1 };
 
 function pulse(t, start, peak, release, end) {
   return smoothstep(t, start, peak) * (1 - smoothstep(t, release, end));
@@ -122,7 +123,7 @@ function tap(p, t, i, side, amount) {
   return 0;
 }
 
-const poses = { cheer, grateful, butterfly, bow, scratch, stretch, palm, glance, yawn, curious, breath, tap };
+const poses = { cheer, grateful, butterfly, bow, dance, scratch, stretch, palm, glance, yawn, curious, breath, tap };
 
 export function idlePose(p, kind, age, side, amount = 1) {
   if (age <= 0 || age >= IDLE_SECONDS[kind] || amount <= 0) return 0;

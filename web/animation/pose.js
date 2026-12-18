@@ -175,7 +175,7 @@ export function fullPose({ armDown, wave = [0, 0], waveAge = [0, 0], faceYaw = 0
     curl: wave.map((w, i) => lerp(b.curl[i], 0.055, smoothstep(w, 0.29, 0.99))),
     wrist: wave.map((w, i) => lerp(b.wrist[i], arms[i][3], w)),
     twist: arms.map(a => a[2]),
-    legRoll: [0, 0], thigh: b.thigh, knee: b.knee, ankle: b.ankle,
+    footYaw: [0, 0], legRoll: [0, 0], thigh: b.thigh, knee: b.knee, ankle: b.ankle,
   };
 }
 
